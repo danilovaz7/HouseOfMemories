@@ -3,6 +3,7 @@ import { mutateState } from "@/lib/store"
 import {
   asRecord,
   jsonError,
+  parseCompletedFlag,
   parseNotes,
   parsePosition,
   parseTitle,
@@ -24,6 +25,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     const { x, y } = parsePosition(body)
     const categoryId =
       typeof body.categoryId === "string" ? body.categoryId : undefined
+    const completed = parseCompletedFlag(body)
 
     const spaceId = requireSpaceId(request)
     const state = await mutateState(spaceId, (current) => {
@@ -34,6 +36,11 @@ export async function PATCH(request: Request, context: RouteContext) {
       if (categoryId) memory.categoryId = categoryId
       if (x !== undefined) memory.x = x
       if (y !== undefined) memory.y = y
+      if (completed === true) {
+        memory.completedAt = new Date().toISOString()
+      } else if (completed === false) {
+        delete memory.completedAt
+      }
       memory.updatedAt = new Date().toISOString()
       return current
     })

@@ -15,6 +15,8 @@ export type Memory = {
   y: number
   createdAt: string
   updatedAt: string
+  /** Quando definido, a lembrança sai do céu e vai para a lista de concluídas. */
+  completedAt?: string
 }
 
 export type AppState = {

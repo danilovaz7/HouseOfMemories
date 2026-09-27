@@ -18,7 +18,8 @@ Abra [http://localhost:4317](http://localhost:4317).
 - Cada **tipo** aparece como um **balão central** no céu; as **tarefas** são nuvens menores ligadas a ele por linhas (estilo brainstorm).
 - **Clique** no balão do tipo para criar uma nuvem ligada a ele, ou use **Nova lembrança** na barra.
 - **Arraste** o balão do tipo para mover o ramo inteiro; arraste uma nuvem só para reposicionar aquela tarefa.
-- **Clique** numa nuvem para editar título, notas, tipo ou apagar.
+- **Clique** numa nuvem para editar título, notas, tipo, **concluir** (sai do céu, não apaga) ou apagar.
+- Aba **Concluídas**: lista por tipo, com opção de **reabrir no céu** ou **apagar**.
 - Filtre pelos **tipos** na barra. Os outros ramos ficam mais suaves.
 - Em **Tipos**, crie, pinte, renomeie ou apague categorias.
 

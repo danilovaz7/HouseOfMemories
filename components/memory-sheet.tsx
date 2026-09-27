@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Trash2 } from "lucide-react"
+import { CheckCircle2, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -34,6 +34,7 @@ type MemorySheetProps = {
   draft: MemoryDraft | null
   categories: Category[]
   onSave: (draft: MemoryDraft) => Promise<void>
+  onComplete?: (id: string) => Promise<void>
   onDelete?: (id: string) => Promise<void>
 }
 
@@ -43,6 +44,7 @@ export function MemorySheet({
   draft,
   categories,
   onSave,
+  onComplete,
   onDelete,
 }: MemorySheetProps) {
   const isMobile = useIsMobile()
@@ -60,6 +62,7 @@ export function MemorySheet({
             categories={categories}
             onOpenChange={onOpenChange}
             onSave={onSave}
+            onComplete={onComplete}
             onDelete={onDelete}
           />
         ) : null}
@@ -73,12 +76,14 @@ function MemoryForm({
   categories,
   onOpenChange,
   onSave,
+  onComplete,
   onDelete,
 }: {
   draft: MemoryDraft
   categories: Category[]
   onOpenChange: (open: boolean) => void
   onSave: (draft: MemoryDraft) => Promise<void>
+  onComplete?: (id: string) => Promise<void>
   onDelete?: (id: string) => Promise<void>
 }) {
   const [title, setTitle] = useState(draft.title)
@@ -109,6 +114,17 @@ function MemoryForm({
     setSaving(true)
     try {
       await onDelete(draft.id)
+      onOpenChange(false)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function handleComplete() {
+    if (!draft.id || !onComplete) return
+    setSaving(true)
+    try {
+      await onComplete(draft.id)
       onOpenChange(false)
     } finally {
       setSaving(false)
@@ -173,23 +189,37 @@ function MemoryForm({
           </div>
         </div>
       </div>
-      <SheetFooter className="flex-row flex-wrap justify-between gap-2">
+      <SheetFooter className="flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-between">
         {isEditing && draft.id ? (
-          <Button
-            variant="destructive"
-            onClick={() => void handleDelete()}
-            disabled={saving}
-          >
-            <Trash2 data-icon="inline-start" />
-            Apagar
-          </Button>
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+            {onComplete ? (
+              <Button
+                variant="outline"
+                className="flex-1 rounded-full border-emerald-200 bg-emerald-50/80 text-emerald-800 hover:bg-emerald-100 sm:flex-none"
+                onClick={() => void handleComplete()}
+                disabled={saving}
+              >
+                <CheckCircle2 data-icon="inline-start" />
+                Concluir
+              </Button>
+            ) : null}
+            <Button
+              variant="destructive"
+              className="flex-1 rounded-full sm:flex-none"
+              onClick={() => void handleDelete()}
+              disabled={saving}
+            >
+              <Trash2 data-icon="inline-start" />
+              Apagar
+            </Button>
+          </div>
         ) : (
-          <span />
+          <span className="hidden sm:block" />
         )}
         <Button
           onClick={() => void handleSave()}
           disabled={saving || !title.trim() || !categoryId}
-          className="bg-sky-700 text-white hover:bg-sky-800"
+          className="w-full rounded-full bg-sky-700 text-white hover:bg-sky-800 sm:w-auto"
         >
           {isEditing ? "Guardar" : "Soltar no céu"}
         </Button>

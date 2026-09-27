@@ -1,14 +1,19 @@
 "use client"
 
-import { Cloud, Link2, Plus, Tags } from "lucide-react"
+import { CheckCircle2, Cloud, Link2, Plus, Tags } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import type { Category } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
+export type AppView = "sky" | "completed"
+
 type ToolbarProps = {
+  view: AppView
+  completedCount: number
   categories: Category[]
   activeCategoryId: string | "all"
+  onViewChange: (view: AppView) => void
   onFilter: (id: string | "all") => void
   onAdd: () => void
   onManageTypes: () => void
@@ -16,8 +21,11 @@ type ToolbarProps = {
 }
 
 export function Toolbar({
+  view,
+  completedCount,
   categories,
   activeCategoryId,
+  onViewChange,
   onFilter,
   onAdd,
   onManageTypes,
@@ -26,6 +34,19 @@ export function Toolbar({
   return (
     <div className="pointer-events-none fixed inset-x-0 top-4 z-40 flex justify-center px-3 max-md:top-auto max-md:bottom-4">
       <div className="pointer-events-auto flex max-w-[min(960px,100%)] flex-col items-center gap-2 md:gap-3">
+        <div className="flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border border-white/50 bg-white/45 p-1 shadow-[0_10px_30px_-20px_rgba(30,80,140,0.5)] backdrop-blur-lg">
+          <ViewChip
+            label="Céu"
+            active={view === "sky"}
+            onClick={() => onViewChange("sky")}
+          />
+          <ViewChip
+            label="Concluídas"
+            active={view === "completed"}
+            badge={completedCount > 0 ? completedCount : undefined}
+            onClick={() => onViewChange("completed")}
+          />
+        </div>
         <div className="flex items-center gap-2 rounded-full border border-white/60 bg-white/55 px-2 py-2 shadow-[0_12px_40px_-18px_rgba(30,80,140,0.55)] backdrop-blur-xl">
           <div className="hidden items-center gap-2 pl-3 pr-1 sm:flex">
             <Cloud className="size-4 text-sky-700" />
@@ -33,14 +54,21 @@ export function Toolbar({
               House of Memories
             </span>
           </div>
-          <Button
-            size="sm"
-            className="rounded-full bg-sky-700 px-3 text-white hover:bg-sky-800"
-            onClick={onAdd}
-          >
-            <Plus data-icon="inline-start" />
-            Nova lembrança
-          </Button>
+          {view === "sky" ? (
+            <Button
+              size="sm"
+              className="rounded-full bg-sky-700 px-3 text-white hover:bg-sky-800"
+              onClick={onAdd}
+            >
+              <Plus data-icon="inline-start" />
+              Nova lembrança
+            </Button>
+          ) : (
+            <span className="hidden items-center gap-1.5 px-2 text-xs font-medium text-emerald-800 sm:inline-flex">
+              <CheckCircle2 className="size-3.5" />
+              Lista de concluídas
+            </span>
+          )}
           <Button
             size="sm"
             variant="ghost"
@@ -61,24 +89,63 @@ export function Toolbar({
             <span className="max-sm:sr-only">Copiar link</span>
           </Button>
         </div>
-        <div className="flex max-w-full items-center gap-1.5 overflow-x-auto rounded-full border border-white/50 bg-white/45 p-1 shadow-[0_10px_30px_-20px_rgba(30,80,140,0.5)] backdrop-blur-lg">
-          <FilterChip
-            label="Todos"
-            active={activeCategoryId === "all"}
-            onClick={() => onFilter("all")}
-          />
-          {categories.map((category) => (
+        {view === "sky" ? (
+          <div className="flex max-w-full items-center gap-1.5 overflow-x-auto rounded-full border border-white/50 bg-white/45 p-1 shadow-[0_10px_30px_-20px_rgba(30,80,140,0.5)] backdrop-blur-lg">
             <FilterChip
-              key={category.id}
-              label={category.name}
-              color={category.color}
-              active={activeCategoryId === category.id}
-              onClick={() => onFilter(category.id)}
+              label="Todos"
+              active={activeCategoryId === "all"}
+              onClick={() => onFilter("all")}
             />
-          ))}
-        </div>
+            {categories.map((category) => (
+              <FilterChip
+                key={category.id}
+                label={category.name}
+                color={category.color}
+                active={activeCategoryId === category.id}
+                onClick={() => onFilter(category.id)}
+              />
+            ))}
+          </div>
+        ) : null}
       </div>
     </div>
+  )
+}
+
+function ViewChip({
+  label,
+  active,
+  badge,
+  onClick,
+}: {
+  label: string
+  active: boolean
+  badge?: number
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
+        active
+          ? "bg-slate-800 text-white"
+          : "text-slate-700 hover:bg-white/80",
+      )}
+    >
+      {label}
+      {badge !== undefined ? (
+        <span
+          className={cn(
+            "min-w-5 rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none",
+            active ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700",
+          )}
+        >
+          {badge}
+        </span>
+      ) : null}
+    </button>
   )
 }
 

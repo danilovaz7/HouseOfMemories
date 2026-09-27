@@ -7,7 +7,14 @@ import {
   findFreePosition,
   findMemoryPositionNearCategory,
 } from "@/lib/layout"
+import { activeMemories } from "@/lib/memory-utils"
 import type { AppState, Category, Memory } from "@/lib/types"
+
+export type MemoryUpdatePatch = Partial<
+  Pick<Memory, "title" | "notes" | "categoryId" | "x" | "y">
+> & {
+  completed?: boolean
+}
 
 type Status = "ready" | "error"
 
@@ -86,11 +93,11 @@ export function useSky(spaceId: string, initialState: AppState) {
           : category
             ? findMemoryPositionNearCategory(
                 category,
-                state.memories,
+                activeMemories(state.memories),
                 [],
                 input.compact,
               )
-            : findFreePosition(state.memories)
+            : findFreePosition(activeMemories(state.memories))
       const optimistic: Memory = {
         id: `tmp-${crypto.randomUUID()}`,
         title: input.title,
@@ -121,12 +128,13 @@ export function useSky(spaceId: string, initialState: AppState) {
   )
 
   const updateMemory = useCallback(
-    async (
-      id: string,
-      patch: Partial<Pick<Memory, "title" | "notes" | "categoryId" | "x" | "y">>,
-    ) => {
+    async (id: string, patch: MemoryUpdatePatch) => {
       const memory = state.memories.find((item) => item.id === id)
-      let fullPatch = { ...patch }
+      let fullPatch: MemoryUpdatePatch = { ...patch }
+      const others = activeMemories(
+        state.memories.filter((item) => item.id !== id),
+      )
+
       if (
         memory &&
         patch.categoryId &&
@@ -138,17 +146,45 @@ export function useSky(spaceId: string, initialState: AppState) {
           (category) => category.id === patch.categoryId,
         )
         if (hub) {
-          const spot = findMemoryPositionNearCategory(hub, state.memories)
+          const spot = findMemoryPositionNearCategory(hub, others)
           fullPatch = { ...fullPatch, x: spot.x, y: spot.y }
         }
       }
+
+      if (memory && patch.completed === false) {
+        const hub = state.categories.find(
+          (category) => category.id === memory.categoryId,
+        )
+        if (hub && fullPatch.x === undefined && fullPatch.y === undefined) {
+          const spot = findMemoryPositionNearCategory(hub, others)
+          fullPatch = { ...fullPatch, x: spot.x, y: spot.y }
+        }
+      }
+
       setState((current) => ({
         ...current,
-        memories: current.memories.map((item) =>
-          item.id === id
-            ? { ...item, ...fullPatch, updatedAt: new Date().toISOString() }
-            : item,
-        ),
+        memories: current.memories.map((item) => {
+          if (item.id !== id) return item
+          const next: Memory = {
+            ...item,
+            updatedAt: new Date().toISOString(),
+          }
+          if (fullPatch.title !== undefined) next.title = fullPatch.title
+          if (fullPatch.notes !== undefined) {
+            next.notes = fullPatch.notes || undefined
+          }
+          if (fullPatch.categoryId !== undefined) {
+            next.categoryId = fullPatch.categoryId
+          }
+          if (fullPatch.x !== undefined) next.x = fullPatch.x
+          if (fullPatch.y !== undefined) next.y = fullPatch.y
+          if (fullPatch.completed === true) {
+            next.completedAt = new Date().toISOString()
+          } else if (fullPatch.completed === false) {
+            delete next.completedAt
+          }
+          return next
+        }),
       }))
       try {
         const next = await requestState(spaceId, `/api/memories/${id}`, {
@@ -163,6 +199,20 @@ export function useSky(spaceId: string, initialState: AppState) {
       }
     },
     [apply, load, spaceId, state.categories, state.memories],
+  )
+
+  const completeMemory = useCallback(
+    async (id: string) => {
+      await updateMemory(id, { completed: true })
+    },
+    [updateMemory],
+  )
+
+  const reopenMemory = useCallback(
+    async (id: string) => {
+      await updateMemory(id, { completed: false })
+    },
+    [updateMemory],
   )
 
   const moveMemory = useCallback(
@@ -322,5 +372,7 @@ export function useSky(spaceId: string, initialState: AppState) {
     createCategory,
     updateCategory,
     deleteCategory,
+    completeMemory,
+    reopenMemory,
   }
 }

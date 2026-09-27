@@ -112,6 +112,14 @@ export function requireCategory(categories: Category[], categoryId: string) {
   return category
 }
 
+export function parseCompletedFlag(record: Record<string, unknown>) {
+  if (!("completed" in record)) return undefined
+  const value = record.completed
+  if (value === true) return true
+  if (value === false) return false
+  throw new ApiError(400, "Campo completed inválido.")
+}
+
 export function requireMemory(memories: Memory[], id: string) {
   const memory = memories.find((item) => item.id === id)
   if (!memory) {

@@ -99,7 +99,8 @@ function isValidMemory(value: unknown): value is Memory {
     typeof value.y === "number" &&
     typeof value.createdAt === "string" &&
     typeof value.updatedAt === "string" &&
-    (value.notes === undefined || typeof value.notes === "string")
+    (value.notes === undefined || typeof value.notes === "string") &&
+    (value.completedAt === undefined || typeof value.completedAt === "string")
   )
 }
 
