@@ -29,6 +29,7 @@ Cada pessoa tem um **céu privado** identificado por um link secreto (`/?s=<uuid
 
 - Na primeira visita: **Criar meu céu privado** ou colar um link que você já salvou.
 - No app: **Copiar link** na barra para usar no celular ou em outro computador. O link **precisa** ter `?s=` (UUID). Compare o código curto na barra com a URL no celular.
+- **Sair** limpa o céu deste aparelho (sem apagar no servidor) e volta à tela inicial para testar outro link.
 - **PC local (`localhost`) ≠ site na Vercel:** dados do dev ficam só no seu PC; no celular use sempre a URL publicada com o mesmo `?s=`.
 - Não há conta nem senha separada: quem descobrir o link tem acesso. Não compartilhe publicamente.
 

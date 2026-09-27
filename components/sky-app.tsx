@@ -28,9 +28,11 @@ import type { AppState } from "@/lib/types"
 export function SkyApp({
   spaceId,
   initialState,
+  onLeaveSpace,
 }: {
   spaceId: string
   initialState: AppState
+  onLeaveSpace: () => void
 }) {
   const isMobile = useIsMobile()
   const sky = useSky(spaceId, initialState)
@@ -198,6 +200,7 @@ export function SkyApp({
         onAdd={openCreate}
         onManageTypes={() => setTypesOpen(true)}
         onCopyLink={() => copySpaceLink(spaceId)}
+        onLeaveSpace={onLeaveSpace}
       />
 
       <MemorySheet

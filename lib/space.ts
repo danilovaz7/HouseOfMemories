@@ -45,6 +45,11 @@ export function spaceCookieHeader(spaceId: string) {
   return `${SPACE_COOKIE}=${spaceId}; Path=/; HttpOnly; SameSite=Lax; Max-Age=315360000${secure}`
 }
 
+export function clearSpaceCookieHeader() {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : ""
+  return `${SPACE_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`
+}
+
 export function storageKeyForSpace(spaceId: string) {
   return `house-of-memories:space:${spaceId}`
 }

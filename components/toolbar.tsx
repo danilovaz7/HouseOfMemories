@@ -1,6 +1,13 @@
 "use client"
 
-import { CheckCircle2, Cloud, Link2, Plus, Tags } from "lucide-react"
+import {
+  CheckCircle2,
+  Cloud,
+  Link2,
+  LogOut,
+  Plus,
+  Tags,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import type { Category } from "@/lib/types"
@@ -19,6 +26,7 @@ type ToolbarProps = {
   onAdd: () => void
   onManageTypes: () => void
   onCopyLink: () => void
+  onLeaveSpace: () => void
 }
 
 export function Toolbar({
@@ -32,6 +40,7 @@ export function Toolbar({
   onAdd,
   onManageTypes,
   onCopyLink,
+  onLeaveSpace,
 }: ToolbarProps) {
   return (
     <div className="pointer-events-none fixed inset-x-0 top-4 z-40 flex justify-center px-3 max-md:top-auto max-md:bottom-4">
@@ -97,6 +106,16 @@ export function Toolbar({
           >
             <Link2 data-icon="inline-start" />
             <span className="max-sm:sr-only">Copiar link</span>
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="rounded-full text-slate-700 hover:bg-white/70 max-sm:px-2"
+            onClick={onLeaveSpace}
+            title="Sair deste céu e abrir outro link"
+          >
+            <LogOut data-icon="inline-start" />
+            <span className="max-sm:sr-only">Sair</span>
           </Button>
         </div>
         {view === "sky" ? (
