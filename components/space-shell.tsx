@@ -68,5 +68,11 @@ export function SpaceShell() {
     return null
   }
 
-  return <SkyApp spaceId={spaceId} initialState={initialState} />
+  return (
+    <SkyApp
+      key={spaceId}
+      spaceId={spaceId}
+      initialState={initialState}
+    />
+  )
 }

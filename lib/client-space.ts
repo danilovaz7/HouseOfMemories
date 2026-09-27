@@ -6,10 +6,14 @@ export function readStoredSpaceId(): string | null {
     new URLSearchParams(window.location.search).get(SPACE_QUERY),
   )
   if (fromUrl) {
-    window.localStorage.setItem(SPACE_STORAGE_KEY, fromUrl)
+    persistSpaceId(fromUrl)
     return fromUrl
   }
   return parseSpaceId(window.localStorage.getItem(SPACE_STORAGE_KEY))
+}
+
+export function shortSpaceLabel(spaceId: string) {
+  return spaceId.slice(0, 8)
 }
 
 export function persistSpaceId(spaceId: string) {

@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 export type AppView = "sky" | "completed"
 
 type ToolbarProps = {
+  spaceLabel?: string
   view: AppView
   completedCount: number
   categories: Category[]
@@ -21,6 +22,7 @@ type ToolbarProps = {
 }
 
 export function Toolbar({
+  spaceLabel,
   view,
   completedCount,
   categories,
@@ -53,6 +55,14 @@ export function Toolbar({
             <span className="font-heading text-sm font-semibold tracking-tight text-slate-800">
               House of Memories
             </span>
+            {spaceLabel ? (
+              <span
+                className="hidden rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-medium text-slate-500 lg:inline"
+                title="Confira se o código bate com ?s= no celular"
+              >
+                {spaceLabel}…
+              </span>
+            ) : null}
           </div>
           {view === "sky" ? (
             <Button

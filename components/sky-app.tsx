@@ -17,6 +17,7 @@ import { Toolbar, type AppView } from "@/components/toolbar"
 import { Button } from "@/components/ui/button"
 import { useIsMobile } from "@/hooks/use-is-mobile"
 import { useSky } from "@/hooks/use-sky"
+import { shortSpaceLabel } from "@/lib/client-space"
 import { findMemoryPositionNearCategory } from "@/lib/layout"
 import {
   activeMemories,
@@ -187,6 +188,7 @@ export function SkyApp({
       )}
 
       <Toolbar
+        spaceLabel={shortSpaceLabel(spaceId)}
         view={view}
         completedCount={completedCount}
         categories={categories}

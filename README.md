@@ -28,7 +28,8 @@ Abra [http://localhost:4317](http://localhost:4317).
 Cada pessoa tem um **céu privado** identificado por um link secreto (`/?s=<uuid>`). Quem não tem esse link não consegue ler nem alterar suas lembranças — trate o link como uma senha.
 
 - Na primeira visita: **Criar meu céu privado** ou colar um link que você já salvou.
-- No app: **Copiar link** na barra para usar no celular ou em outro computador.
+- No app: **Copiar link** na barra para usar no celular ou em outro computador. O link **precisa** ter `?s=` (UUID). Compare o código curto na barra com a URL no celular.
+- **PC local (`localhost`) ≠ site na Vercel:** dados do dev ficam só no seu PC; no celular use sempre a URL publicada com o mesmo `?s=`.
 - Não há conta nem senha separada: quem descobrir o link tem acesso. Não compartilhe publicamente.
 
 ## Persistência
