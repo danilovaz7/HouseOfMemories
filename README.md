@@ -20,6 +20,7 @@ Abra [http://localhost:4317](http://localhost:4317).
 - **Arraste** o balão do tipo para mover o ramo inteiro; arraste uma nuvem só para reposicionar aquela tarefa.
 - **Clique** numa nuvem para editar título, notas, tipo, **concluir** (sai do céu, não apaga) ou apagar.
 - Aba **Concluídas**: lista por tipo, com opção de **reabrir no céu** ou **apagar**.
+- Aba **Calendário**: grade mensal com as tarefas coloridas pelo tipo. Clique num dia para ver a agenda, dê dois cliques (ou use **Nova**) para criar uma tarefa já com a data, e arraste tarefas entre dias para remarcar. A bandeja **Sem data** traz as nuvens do céu sem dia marcado e o card **Atrasadas** destaca o que passou do prazo. A data também pode ser escolhida no painel da lembrança, e aparece como selo na nuvem do céu.
 - Filtre pelos **tipos** na barra. Os outros ramos ficam mais suaves.
 - Em **Tipos**, crie, pinte, renomeie ou apague categorias.
 
