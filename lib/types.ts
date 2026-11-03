@@ -17,6 +17,8 @@ export type Memory = {
   updatedAt: string
   /** Quando definido, a lembrança sai do céu e vai para a lista de concluídas. */
   completedAt?: string
+  /** Dia agendado no calendário, no formato local YYYY-MM-DD. */
+  dueDate?: string
 }
 
 export type AppState = {

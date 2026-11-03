@@ -14,6 +14,8 @@ export type MemoryUpdatePatch = Partial<
   Pick<Memory, "title" | "notes" | "categoryId" | "x" | "y">
 > & {
   completed?: boolean
+  /** `null` remove a data do calendário. */
+  dueDate?: string | null
 }
 
 type Status = "ready" | "error"
@@ -84,6 +86,7 @@ export function useSky(spaceId: string, initialState: AppState) {
       categoryId: string
       x?: number
       y?: number
+      dueDate?: string
       compact?: boolean
     }) => {
       const category = state.categories.find((item) => item.id === input.categoryId)
@@ -105,6 +108,7 @@ export function useSky(spaceId: string, initialState: AppState) {
         categoryId: input.categoryId,
         x: position.x,
         y: position.y,
+        ...(input.dueDate ? { dueDate: input.dueDate } : {}),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }
@@ -115,7 +119,13 @@ export function useSky(spaceId: string, initialState: AppState) {
       try {
         const next = await requestState(spaceId, "/api/memories", {
           method: "POST",
-          body: JSON.stringify({ ...input, ...position }),
+          body: JSON.stringify({
+            title: input.title,
+            notes: input.notes,
+            categoryId: input.categoryId,
+            dueDate: input.dueDate,
+            ...position,
+          }),
         })
         apply(next)
       } catch (error) {
@@ -178,6 +188,11 @@ export function useSky(spaceId: string, initialState: AppState) {
           }
           if (fullPatch.x !== undefined) next.x = fullPatch.x
           if (fullPatch.y !== undefined) next.y = fullPatch.y
+          if (fullPatch.dueDate === null) {
+            delete next.dueDate
+          } else if (fullPatch.dueDate !== undefined) {
+            next.dueDate = fullPatch.dueDate
+          }
           if (fullPatch.completed === true) {
             next.completedAt = new Date().toISOString()
           } else if (fullPatch.completed === false) {
@@ -211,6 +226,13 @@ export function useSky(spaceId: string, initialState: AppState) {
   const reopenMemory = useCallback(
     async (id: string) => {
       await updateMemory(id, { completed: false })
+    },
+    [updateMemory],
+  )
+
+  const scheduleMemory = useCallback(
+    async (id: string, dueDate: string | null) => {
+      await updateMemory(id, { dueDate })
     },
     [updateMemory],
   )
@@ -374,5 +396,6 @@ export function useSky(spaceId: string, initialState: AppState) {
     deleteCategory,
     completeMemory,
     reopenMemory,
+    scheduleMemory,
   }
 }

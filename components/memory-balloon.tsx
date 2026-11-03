@@ -1,7 +1,9 @@
 "use client"
 
 import { motion } from "framer-motion"
+import { CalendarDays } from "lucide-react"
 
+import { relativeDayLabel, todayKey } from "@/lib/dates"
 import { hashSeed } from "@/lib/layout"
 import type { Category, Memory } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -84,6 +86,21 @@ export function MemoryBalloon({
               : `0 14px 28px -14px color-mix(in srgb, ${color} 65%, #1e3a5f)`,
           }}
         >
+          {memory.dueDate ? (
+            <span
+              className={cn(
+                "absolute -top-2 right-2 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] leading-none font-semibold shadow-sm ring-1 ring-white max-md:-top-1.5 max-md:right-1 max-md:text-[8px]",
+                memory.dueDate < todayKey()
+                  ? "bg-rose-500 text-white"
+                  : memory.dueDate === todayKey()
+                    ? "bg-sky-700 text-white"
+                    : "bg-white text-slate-700",
+              )}
+            >
+              <CalendarDays className="size-2.5 max-md:hidden" />
+              {relativeDayLabel(memory.dueDate)}
+            </span>
+          ) : null}
           <span className="font-heading block text-[0.88rem] leading-snug font-semibold text-slate-800 max-md:text-[0.68rem] max-md:leading-tight max-md:line-clamp-3">
             {memory.title}
           </span>

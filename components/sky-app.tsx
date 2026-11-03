@@ -4,6 +4,7 @@ import { useMemo, useState } from "react"
 import { CloudOff, RefreshCw } from "lucide-react"
 import { toast } from "sonner"
 
+import { CalendarBoard } from "@/components/calendar-board"
 import { CategoryManager } from "@/components/category-manager"
 import { CompletedBoard } from "@/components/completed-board"
 import { copySpaceLink } from "@/components/space-welcome"
@@ -18,6 +19,7 @@ import { Button } from "@/components/ui/button"
 import { useIsMobile } from "@/hooks/use-is-mobile"
 import { useSky } from "@/hooks/use-sky"
 import { shortSpaceLabel } from "@/lib/client-space"
+import { formatDayLong, todayKey } from "@/lib/dates"
 import { findMemoryPositionNearCategory } from "@/lib/layout"
 import {
   activeMemories,
@@ -58,7 +60,7 @@ export function SkyApp({
     return memories.filter((memory) => memory.categoryId === filter).length
   }, [filter, memories])
 
-  function openCreateForCategory(categoryId: string) {
+  function openCreateForCategory(categoryId: string, dueDate = "") {
     const category = categories.find((item) => item.id === categoryId)
     if (!category) return
     const spot = findMemoryPositionNearCategory(
@@ -71,19 +73,29 @@ export function SkyApp({
       title: "",
       notes: "",
       categoryId,
+      dueDate,
       x: spot.x,
       y: spot.y,
     })
     setSheetOpen(true)
   }
 
-  function openCreate() {
+  function openCreate(dueDate = "") {
     const categoryId = filter === "all" ? categories[0]?.id : filter
     if (!categoryId) {
       setTypesOpen(true)
       return
     }
-    openCreateForCategory(categoryId)
+    openCreateForCategory(categoryId, dueDate)
+  }
+
+  async function handleSchedule(id: string, dueDate: string | null) {
+    await sky.scheduleMemory(id, dueDate)
+    toast.success(
+      dueDate
+        ? `Marcada para ${formatDayLong(dueDate).toLowerCase()}.`
+        : "Tirada do calendário — continua no céu.",
+    )
   }
 
   function openExisting(id: string) {
@@ -99,6 +111,7 @@ export function SkyApp({
         title: next.title,
         notes: next.notes,
         categoryId: next.categoryId,
+        dueDate: next.dueDate || null,
       })
       return
     }
@@ -108,6 +121,7 @@ export function SkyApp({
       categoryId: next.categoryId,
       x: next.x,
       y: next.y,
+      dueDate: next.dueDate || undefined,
       compact: isMobile,
     })
   }
@@ -180,6 +194,15 @@ export function SkyApp({
             Arraste o balão do tipo ou as nuvens. Clique no tipo para nova tarefa.
           </p>
         </>
+      ) : view === "calendar" ? (
+        <CalendarBoard
+          categories={categories}
+          memories={allMemories}
+          activeCategoryId={filter}
+          onOpenMemory={openExisting}
+          onCreateOnDay={(dayKey) => openCreate(dayKey)}
+          onSchedule={handleSchedule}
+        />
       ) : (
         <CompletedBoard
           categories={categories}
@@ -197,7 +220,7 @@ export function SkyApp({
         activeCategoryId={filter}
         onViewChange={setView}
         onFilter={setFilter}
-        onAdd={openCreate}
+        onAdd={() => openCreate(view === "calendar" ? todayKey() : "")}
         onManageTypes={() => setTypesOpen(true)}
         onCopyLink={() => copySpaceLink(spaceId)}
         onLeaveSpace={onLeaveSpace}

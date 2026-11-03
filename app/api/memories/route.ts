@@ -4,6 +4,7 @@ import {
   ApiError,
   asRecord,
   jsonError,
+  parseDueDate,
   parseNotes,
   parsePosition,
   parseTitle,
@@ -19,6 +20,7 @@ export async function POST(request: Request) {
     const title = parseTitle(body, true)!
     const notes = parseNotes(body)
     const { x, y } = parsePosition(body)
+    const dueDate = parseDueDate(body)
     const categoryId =
       typeof body.categoryId === "string" ? body.categoryId : undefined
 
@@ -36,6 +38,7 @@ export async function POST(request: Request) {
         categoryId,
         x: x ?? 0.5,
         y: y ?? 0.42,
+        ...(dueDate ? { dueDate } : {}),
         createdAt: now,
         updatedAt: now,
       })

@@ -3,6 +3,7 @@ import path from "node:path"
 
 import { Redis } from "@upstash/redis"
 
+import { isDateKey } from "@/lib/dates"
 import { ensureCategoryPositions } from "@/lib/layout"
 import { storageKeyForSpace } from "@/lib/space"
 import type { AppState, Category, Memory } from "@/lib/types"
@@ -100,7 +101,8 @@ function isValidMemory(value: unknown): value is Memory {
     typeof value.createdAt === "string" &&
     typeof value.updatedAt === "string" &&
     (value.notes === undefined || typeof value.notes === "string") &&
-    (value.completedAt === undefined || typeof value.completedAt === "string")
+    (value.completedAt === undefined || typeof value.completedAt === "string") &&
+    (value.dueDate === undefined || isDateKey(value.dueDate))
   )
 }
 

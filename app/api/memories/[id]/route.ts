@@ -4,6 +4,7 @@ import {
   asRecord,
   jsonError,
   parseCompletedFlag,
+  parseDueDate,
   parseNotes,
   parsePosition,
   parseTitle,
@@ -26,6 +27,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     const categoryId =
       typeof body.categoryId === "string" ? body.categoryId : undefined
     const completed = parseCompletedFlag(body)
+    const dueDate = parseDueDate(body)
 
     const spaceId = requireSpaceId(request)
     const state = await mutateState(spaceId, (current) => {
@@ -36,6 +38,11 @@ export async function PATCH(request: Request, context: RouteContext) {
       if (categoryId) memory.categoryId = categoryId
       if (x !== undefined) memory.x = x
       if (y !== undefined) memory.y = y
+      if (dueDate === null) {
+        delete memory.dueDate
+      } else if (dueDate !== undefined) {
+        memory.dueDate = dueDate
+      }
       if (completed === true) {
         memory.completedAt = new Date().toISOString()
       } else if (completed === false) {

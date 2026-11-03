@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { CheckCircle2, Trash2 } from "lucide-react"
+import { CalendarDays, CheckCircle2, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/sheet"
 import { Textarea } from "@/components/ui/textarea"
 import { useIsMobile } from "@/hooks/use-is-mobile"
+import { formatDayLong, toDateKey } from "@/lib/dates"
 import type { Category, Memory } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -24,8 +25,16 @@ export type MemoryDraft = {
   title: string
   notes: string
   categoryId: string
+  /** "" = sem data no calendário. */
+  dueDate: string
   x?: number
   y?: number
+}
+
+function shiftedDayKey(days: number) {
+  const date = new Date()
+  date.setDate(date.getDate() + days)
+  return toDateKey(date)
 }
 
 type MemorySheetProps = {
@@ -57,7 +66,7 @@ export function MemorySheet({
       >
         {draft ? (
           <MemoryForm
-            key={`${draft.id ?? "new"}-${draft.x ?? 0}-${draft.y ?? 0}`}
+            key={`${draft.id ?? "new"}-${draft.x ?? 0}-${draft.y ?? 0}-${draft.dueDate}`}
             draft={draft}
             categories={categories}
             onOpenChange={onOpenChange}
@@ -89,6 +98,7 @@ function MemoryForm({
   const [title, setTitle] = useState(draft.title)
   const [notes, setNotes] = useState(draft.notes)
   const [categoryId, setCategoryId] = useState(draft.categoryId)
+  const [dueDate, setDueDate] = useState(draft.dueDate)
   const [saving, setSaving] = useState(false)
   const isEditing = Boolean(draft.id && !draft.id.startsWith("tmp-"))
 
@@ -102,6 +112,7 @@ function MemoryForm({
         title: trimmed,
         notes: notes.trim(),
         categoryId,
+        dueDate,
       })
       onOpenChange(false)
     } finally {
@@ -188,6 +199,46 @@ function MemoryForm({
             ))}
           </div>
         </div>
+        <div className="grid gap-2">
+          <Label htmlFor="memory-due" className="flex items-center gap-1.5">
+            <CalendarDays className="size-3.5 text-slate-500" />
+            Data no calendário
+          </Label>
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { label: "Hoje", value: shiftedDayKey(0) },
+              { label: "Amanhã", value: shiftedDayKey(1) },
+              { label: "Próxima semana", value: shiftedDayKey(7) },
+              { label: "Sem data", value: "" },
+            ].map((option) => (
+              <button
+                key={option.label}
+                type="button"
+                onClick={() => setDueDate(option.value)}
+                className={cn(
+                  "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                  dueDate === option.value
+                    ? "border-sky-700 bg-sky-700 text-white"
+                    : "border-border bg-white text-slate-700 hover:bg-slate-50",
+                )}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <Input
+            id="memory-due"
+            type="date"
+            value={dueDate}
+            onChange={(event) => setDueDate(event.target.value)}
+            className="w-full sm:w-56"
+          />
+          <p className="text-xs text-slate-500">
+            {dueDate
+              ? `Aparece no calendário em ${formatDayLong(dueDate).toLowerCase()}.`
+              : "Fica só no céu, sem dia marcado."}
+          </p>
+        </div>
       </div>
       <SheetFooter className="flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-between">
         {isEditing && draft.id ? (
@@ -234,6 +285,7 @@ export function memoryToDraft(memory: Memory): MemoryDraft {
     title: memory.title,
     notes: memory.notes ?? "",
     categoryId: memory.categoryId,
+    dueDate: memory.dueDate ?? "",
     x: memory.x,
     y: memory.y,
   }

@@ -1,3 +1,4 @@
+import { isDateKey } from "@/lib/dates"
 import { CATEGORY_COLORS, type Category, type Memory } from "@/lib/types"
 
 export class ApiError extends Error {
@@ -110,6 +111,17 @@ export function requireCategory(categories: Category[], categoryId: string) {
     throw new ApiError(400, "Tipo não encontrado.")
   }
   return category
+}
+
+/** `undefined` = campo ausente, `null` = remover a data. */
+export function parseDueDate(record: Record<string, unknown>) {
+  if (!("dueDate" in record)) return undefined
+  const value = record.dueDate
+  if (value === null || value === "") return null
+  if (!isDateKey(value)) {
+    throw new ApiError(400, "Data inválida. Use o formato AAAA-MM-DD.")
+  }
+  return value
 }
 
 export function parseCompletedFlag(record: Record<string, unknown>) {

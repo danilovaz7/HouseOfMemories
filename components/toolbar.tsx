@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button"
 import type { Category } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-export type AppView = "sky" | "completed"
+export type AppView = "sky" | "calendar" | "completed"
 
 type ToolbarProps = {
   spaceLabel?: string
@@ -52,6 +52,11 @@ export function Toolbar({
             onClick={() => onViewChange("sky")}
           />
           <ViewChip
+            label="Calendário"
+            active={view === "calendar"}
+            onClick={() => onViewChange("calendar")}
+          />
+          <ViewChip
             label="Concluídas"
             active={view === "completed"}
             badge={completedCount > 0 ? completedCount : undefined}
@@ -73,14 +78,14 @@ export function Toolbar({
               </span>
             ) : null}
           </div>
-          {view === "sky" ? (
+          {view !== "completed" ? (
             <Button
               size="sm"
               className="rounded-full bg-sky-700 px-3 text-white hover:bg-sky-800"
               onClick={onAdd}
             >
               <Plus data-icon="inline-start" />
-              Nova lembrança
+              {view === "calendar" ? "Nova tarefa" : "Nova lembrança"}
             </Button>
           ) : (
             <span className="hidden items-center gap-1.5 px-2 text-xs font-medium text-emerald-800 sm:inline-flex">
@@ -118,7 +123,7 @@ export function Toolbar({
             <span className="max-sm:sr-only">Sair</span>
           </Button>
         </div>
-        {view === "sky" ? (
+        {view !== "completed" ? (
           <div className="flex max-w-full items-center gap-1.5 overflow-x-auto rounded-full border border-white/50 bg-white/45 p-1 shadow-[0_10px_30px_-20px_rgba(30,80,140,0.5)] backdrop-blur-lg">
             <FilterChip
               label="Todos"
