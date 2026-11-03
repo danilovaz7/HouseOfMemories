@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState, type MutableRefObject } from "react"
 import { AnimatePresence, motion } from "framer-motion"
 import {
   AlertCircle,
@@ -55,6 +55,8 @@ export function CalendarBoard({
   const [selectedDay, setSelectedDay] = useState(today)
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [dropTarget, setDropTarget] = useState<string | null>(null)
+  const draggingIdRef = useRef<string | null>(null)
+  const suppressClickRef = useRef(false)
 
   const categoryById = useMemo(
     () => new Map(categories.map((category) => [category.id, category])),
@@ -131,7 +133,12 @@ export function CalendarBoard({
   }
 
   function readDraggedId(event: React.DragEvent) {
-    return event.dataTransfer.getData(DRAG_MIME) || draggingId
+    return (
+      event.dataTransfer.getData(DRAG_MIME) ||
+      event.dataTransfer.getData("text/plain") ||
+      draggingIdRef.current ||
+      draggingId
+    )
   }
 
   function dropOn(key: string | null, event: React.DragEvent) {
@@ -150,13 +157,22 @@ export function CalendarBoard({
     return {
       draggable: true,
       onDragStart: (event: React.DragEvent) => {
+        event.stopPropagation()
+        draggingIdRef.current = id
+        suppressClickRef.current = false
         event.dataTransfer.setData(DRAG_MIME, id)
+        event.dataTransfer.setData("text/plain", id)
         event.dataTransfer.effectAllowed = "move"
         setDraggingId(id)
       },
       onDragEnd: () => {
+        draggingIdRef.current = null
         setDraggingId(null)
         setDropTarget(null)
+        suppressClickRef.current = true
+        window.setTimeout(() => {
+          suppressClickRef.current = false
+        }, 0)
       },
     }
   }
@@ -257,15 +273,30 @@ export function CalendarBoard({
                             selectDay(key)
                           }
                         }}
+                        onDragEnter={(event) => {
+                          event.preventDefault()
+                          event.stopPropagation()
+                        }}
                         onDragOver={(event) => {
                           event.preventDefault()
+                          event.stopPropagation()
                           event.dataTransfer.dropEffect = "move"
                           if (dropTarget !== key) setDropTarget(key)
                         }}
-                        onDragLeave={() => {
+                        onDragLeave={(event) => {
+                          if (
+                            event.currentTarget.contains(
+                              event.relatedTarget as Node | null,
+                            )
+                          ) {
+                            return
+                          }
                           if (dropTarget === key) setDropTarget(null)
                         }}
-                        onDrop={(event) => dropOn(key, event)}
+                        onDrop={(event) => {
+                          event.stopPropagation()
+                          dropOn(key, event)
+                        }}
                         className={cn(
                           "group relative flex min-h-[3.75rem] cursor-pointer flex-col gap-1 border-r border-b border-white/60 p-1 text-left outline-none transition-colors sm:min-h-[6.75rem] sm:p-1.5",
                           "focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-inset",
@@ -312,6 +343,7 @@ export function CalendarBoard({
                               overdue={isPast}
                               dragging={draggingId === memory.id}
                               onOpen={() => onOpenMemory(memory.id)}
+                              suppressClickRef={suppressClickRef}
                               {...dragHandlers(memory.id)}
                             />
                           ))}
@@ -394,6 +426,7 @@ export function CalendarBoard({
                         category={categoryById.get(memory.categoryId)}
                         overdue={selectedDay < today}
                         onOpen={() => onOpenMemory(memory.id)}
+                        suppressClickRef={suppressClickRef}
                         actionLabel="Tirar deste dia"
                         actionIcon={<CalendarX2 className="size-3.5" />}
                         onAction={() => void onSchedule(memory.id, null)}
@@ -491,6 +524,7 @@ export function CalendarBoard({
                         memory={memory}
                         category={categoryById.get(memory.categoryId)}
                         onOpen={() => onOpenMemory(memory.id)}
+                        suppressClickRef={suppressClickRef}
                         actionLabel={`Marcar para ${relativeDayLabel(selectedDay, today).toLowerCase()}`}
                         actionIcon={<CalendarPlus className="size-3.5" />}
                         onAction={() => void onSchedule(memory.id, selectedDay)}
@@ -520,6 +554,7 @@ function TaskChip({
   overdue,
   dragging,
   onOpen,
+  suppressClickRef,
   ...drag
 }: {
   memory: Memory
@@ -527,16 +562,26 @@ function TaskChip({
   overdue: boolean
   dragging: boolean
   onOpen: () => void
+  suppressClickRef: MutableRefObject<boolean>
 } & DragProps) {
   const color = category?.color ?? "#38bdf8"
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       {...drag}
       title={memory.title}
       onClick={(event) => {
         event.stopPropagation()
+        if (suppressClickRef.current) return
         onOpen()
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault()
+          event.stopPropagation()
+          onOpen()
+        }
       }}
       onDoubleClick={(event) => event.stopPropagation()}
       className={cn(
@@ -554,7 +599,7 @@ function TaskChip({
         style={{ background: overdue ? "#e11d48" : color }}
       />
       <span className="truncate">{memory.title}</span>
-    </button>
+    </div>
   )
 }
 
@@ -563,6 +608,7 @@ function AgendaRow({
   category,
   overdue,
   onOpen,
+  suppressClickRef,
   actionLabel,
   actionIcon,
   onAction,
@@ -572,6 +618,7 @@ function AgendaRow({
   category?: Category
   overdue?: boolean
   onOpen: () => void
+  suppressClickRef: MutableRefObject<boolean>
   actionLabel: string
   actionIcon: React.ReactNode
   onAction: () => void
@@ -586,10 +633,20 @@ function AgendaRow({
       transition={{ duration: 0.16 }}
       className="group flex items-center gap-1 rounded-2xl bg-white/80 pr-1 ring-1 ring-slate-100 transition-shadow hover:shadow-sm"
     >
-      <button
-        type="button"
+      <div
+        role="button"
+        tabIndex={0}
         {...drag}
-        onClick={onOpen}
+        onClick={() => {
+          if (suppressClickRef.current) return
+          onOpen()
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault()
+            onOpen()
+          }
+        }}
         className="flex min-w-0 flex-1 cursor-grab items-center gap-2.5 py-2 pl-2.5 text-left active:cursor-grabbing"
       >
         <span
@@ -607,7 +664,7 @@ function AgendaRow({
             ) : null}
           </span>
         </span>
-      </button>
+      </div>
       <Button
         size="icon-sm"
         variant="ghost"
