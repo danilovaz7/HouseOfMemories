@@ -1,6 +1,13 @@
 "use client"
 
-import { CheckCircle2, Cloud, Link2, Plus, Tags } from "lucide-react"
+import {
+  CheckCircle2,
+  Cloud,
+  Link2,
+  LogOut,
+  Plus,
+  Tags,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import type { Category } from "@/lib/types"
@@ -9,6 +16,7 @@ import { cn } from "@/lib/utils"
 export type AppView = "sky" | "completed"
 
 type ToolbarProps = {
+  spaceLabel?: string
   view: AppView
   completedCount: number
   categories: Category[]
@@ -18,9 +26,11 @@ type ToolbarProps = {
   onAdd: () => void
   onManageTypes: () => void
   onCopyLink: () => void
+  onLeaveSpace: () => void
 }
 
 export function Toolbar({
+  spaceLabel,
   view,
   completedCount,
   categories,
@@ -30,6 +40,7 @@ export function Toolbar({
   onAdd,
   onManageTypes,
   onCopyLink,
+  onLeaveSpace,
 }: ToolbarProps) {
   return (
     <div className="pointer-events-none fixed inset-x-0 top-4 z-40 flex justify-center px-3 max-md:top-auto max-md:bottom-4">
@@ -53,6 +64,14 @@ export function Toolbar({
             <span className="font-heading text-sm font-semibold tracking-tight text-slate-800">
               House of Memories
             </span>
+            {spaceLabel ? (
+              <span
+                className="hidden rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-medium text-slate-500 lg:inline"
+                title="Confira se o código bate com ?s= no celular"
+              >
+                {spaceLabel}…
+              </span>
+            ) : null}
           </div>
           {view === "sky" ? (
             <Button
@@ -87,6 +106,16 @@ export function Toolbar({
           >
             <Link2 data-icon="inline-start" />
             <span className="max-sm:sr-only">Copiar link</span>
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="rounded-full text-slate-700 hover:bg-white/70 max-sm:px-2"
+            onClick={onLeaveSpace}
+            title="Sair deste céu e abrir outro link"
+          >
+            <LogOut data-icon="inline-start" />
+            <span className="max-sm:sr-only">Sair</span>
           </Button>
         </div>
         {view === "sky" ? (

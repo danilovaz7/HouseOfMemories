@@ -6,10 +6,28 @@ export function readStoredSpaceId(): string | null {
     new URLSearchParams(window.location.search).get(SPACE_QUERY),
   )
   if (fromUrl) {
-    window.localStorage.setItem(SPACE_STORAGE_KEY, fromUrl)
+    persistSpaceId(fromUrl)
     return fromUrl
   }
   return parseSpaceId(window.localStorage.getItem(SPACE_STORAGE_KEY))
+}
+
+export function clearStoredSpace() {
+  if (typeof window === "undefined") return
+  window.localStorage.removeItem(SPACE_STORAGE_KEY)
+  const url = new URL(window.location.href)
+  url.searchParams.delete(SPACE_QUERY)
+  const next = `${url.pathname}${url.search}${url.hash}`
+  window.history.replaceState({}, "", next || "/")
+}
+
+export async function leaveCurrentSpace() {
+  clearStoredSpace()
+  try {
+    await fetch("/api/spaces/leave", { method: "POST" })
+  } catch {
+    // local clear is enough for switching spaces in the browser
+  }
 }
 
 export function persistSpaceId(spaceId: string) {
@@ -23,6 +41,10 @@ export function buildSpaceUrl(spaceId: string) {
   const url = new URL(window.location.origin)
   url.searchParams.set(SPACE_QUERY, spaceId)
   return url.toString()
+}
+
+export function shortSpaceLabel(spaceId: string) {
+  return spaceId.slice(0, 8)
 }
 
 export function extractSpaceIdFromInput(raw: string) {

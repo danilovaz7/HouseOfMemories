@@ -17,6 +17,7 @@ import { Toolbar, type AppView } from "@/components/toolbar"
 import { Button } from "@/components/ui/button"
 import { useIsMobile } from "@/hooks/use-is-mobile"
 import { useSky } from "@/hooks/use-sky"
+import { shortSpaceLabel } from "@/lib/client-space"
 import { findMemoryPositionNearCategory } from "@/lib/layout"
 import {
   activeMemories,
@@ -27,9 +28,11 @@ import type { AppState } from "@/lib/types"
 export function SkyApp({
   spaceId,
   initialState,
+  onLeaveSpace,
 }: {
   spaceId: string
   initialState: AppState
+  onLeaveSpace: () => void
 }) {
   const isMobile = useIsMobile()
   const sky = useSky(spaceId, initialState)
@@ -187,6 +190,7 @@ export function SkyApp({
       )}
 
       <Toolbar
+        spaceLabel={shortSpaceLabel(spaceId)}
         view={view}
         completedCount={completedCount}
         categories={categories}
@@ -196,6 +200,7 @@ export function SkyApp({
         onAdd={openCreate}
         onManageTypes={() => setTypesOpen(true)}
         onCopyLink={() => copySpaceLink(spaceId)}
+        onLeaveSpace={onLeaveSpace}
       />
 
       <MemorySheet

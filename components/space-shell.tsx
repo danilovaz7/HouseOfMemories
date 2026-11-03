@@ -1,11 +1,12 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { Loader2 } from "lucide-react"
+import { toast } from "sonner"
 
 import { SpaceWelcome } from "@/components/space-welcome"
 import { SkyApp } from "@/components/sky-app"
-import { readStoredSpaceId } from "@/lib/client-space"
+import { leaveCurrentSpace, readStoredSpaceId } from "@/lib/client-space"
 import type { AppState } from "@/lib/types"
 
 type BootPhase = "loading" | "welcome" | "ready"
@@ -41,6 +42,16 @@ export function SpaceShell() {
     })()
   }, [])
 
+  const handleLeaveSpace = useCallback(async () => {
+    await leaveCurrentSpace()
+    setSpaceId(null)
+    setInitialState(null)
+    setPhase("welcome")
+    toast.message("Você saiu deste céu", {
+      description: "Crie outro ou cole um link para entrar em um céu diferente.",
+    })
+  }, [])
+
   if (phase === "loading") {
     return (
       <main className="flex min-h-dvh items-center justify-center bg-gradient-to-b from-sky-100 to-indigo-100">
@@ -68,5 +79,12 @@ export function SpaceShell() {
     return null
   }
 
-  return <SkyApp spaceId={spaceId} initialState={initialState} />
+  return (
+    <SkyApp
+      key={spaceId}
+      spaceId={spaceId}
+      initialState={initialState}
+      onLeaveSpace={() => void handleLeaveSpace()}
+    />
+  )
 }

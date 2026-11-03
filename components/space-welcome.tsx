@@ -137,8 +137,22 @@ export function SpaceWelcome({ onEnter }: SpaceWelcomeProps) {
 
 export function copySpaceLink(spaceId: string) {
   const url = buildSpaceUrl(spaceId)
+  const onLocalhost =
+    typeof window !== "undefined" &&
+    /^localhost$|^127\.0\.0\.1$/i.test(window.location.hostname)
   void navigator.clipboard.writeText(url).then(
-    () => toast.success("Link do seu céu copiado."),
+    () => {
+      if (onLocalhost) {
+        toast.message("Link copiado (este PC)", {
+          description:
+            "No celular use o site publicado (Vercel) com o mesmo ?s=… ou os dados não aparecem.",
+        })
+        return
+      }
+      toast.success("Link copiado — abra no celular com ?s= na URL.", {
+        description: `Código do céu: ${spaceId.slice(0, 8)}…`,
+      })
+    },
     () => toast.error("Não deu para copiar. Copie da barra de endereço."),
   )
 }
