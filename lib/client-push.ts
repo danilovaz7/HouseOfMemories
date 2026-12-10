@@ -67,3 +67,39 @@ export async function showLocalNotification(
     new Notification(title, options)
   }
 }
+
+/** Evento do Chrome/Android para mostrar o pedido "Instalar app". */
+export type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>
+}
+
+let deferredInstall: InstallPromptEvent | null = null
+
+/** Chamado uma vez no início: o navegador só dispara o evento no carregamento. */
+export function listenForInstallPrompt() {
+  if (typeof window === "undefined") return () => undefined
+  const onPrompt = (event: Event) => {
+    event.preventDefault()
+    deferredInstall = event as InstallPromptEvent
+    window.dispatchEvent(new Event("hom-install-available"))
+  }
+  const onInstalled = () => {
+    deferredInstall = null
+    window.dispatchEvent(new Event("hom-install-available"))
+  }
+  window.addEventListener("beforeinstallprompt", onPrompt)
+  window.addEventListener("appinstalled", onInstalled)
+  return () => {
+    window.removeEventListener("beforeinstallprompt", onPrompt)
+    window.removeEventListener("appinstalled", onInstalled)
+  }
+}
+
+export function getInstallPrompt() {
+  return deferredInstall
+}
+
+export function clearInstallPrompt() {
+  deferredInstall = null
+}

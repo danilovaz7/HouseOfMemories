@@ -121,7 +121,7 @@ export function Toolbar({
             variant="ghost"
             className="rounded-full text-slate-700 hover:bg-white/70 max-sm:px-2"
             onClick={onNotifications}
-            title="Avisos, widget e link"
+            title="Avisos, agenda e link"
           >
             <Bell data-icon="inline-start" />
             <span className="max-md:sr-only">Ajustes</span>

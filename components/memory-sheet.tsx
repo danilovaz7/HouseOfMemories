@@ -6,6 +6,7 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock,
+  CalendarPlus,
   Repeat2,
   Trash2,
 } from "lucide-react"
@@ -24,6 +25,7 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { useIsMobile } from "@/hooks/use-is-mobile"
 import { formatDayLong, formatRemindBefore, toDateKey } from "@/lib/dates"
+import { addToPhoneCalendar } from "@/lib/client-calendar"
 import { REPEAT_OPTIONS } from "@/lib/recurrence"
 import {
   DEFAULT_REMIND_BEFORE,
@@ -354,6 +356,36 @@ function MemoryForm({
                 no histórico.
               </p>
             ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-1 w-full rounded-full sm:w-auto"
+              disabled={!title.trim()}
+              onClick={() => {
+                const now = new Date().toISOString()
+                addToPhoneCalendar(
+                  {
+                    id: draft.id ?? crypto.randomUUID(),
+                    title: title.trim(),
+                    notes: notes.trim() || undefined,
+                    categoryId,
+                    x: 0,
+                    y: 0,
+                    createdAt: now,
+                    updatedAt: now,
+                    dueDate,
+                    ...(dueTime ? { dueTime } : {}),
+                    remindBefore,
+                    ...(repeat ? { repeat } : {}),
+                  },
+                  categories.find((category) => category.id === categoryId),
+                  window.location.href,
+                )
+              }}
+            >
+              <CalendarPlus data-icon="inline-start" />
+              Pôr na agenda do celular
+            </Button>
           </div>
         ) : null}
       </div>
