@@ -1,5 +1,85 @@
 const DATE_KEY_RE = /^(\d{4})-(\d{2})-(\d{2})$/
 
+const TIME_KEY_RE = /^([01]\d|2[0-3]):([0-5]\d)$/
+
+export function isTimeKey(value: unknown): value is string {
+  return typeof value === "string" && TIME_KEY_RE.test(value)
+}
+
+export function formatRemindBefore(minutes: number) {
+  if (minutes === 0) return "Na hora"
+  if (minutes < 60) return `${minutes} min antes`
+  if (minutes === 1440) return "1 dia antes"
+  if (minutes % 60 === 0) return `${minutes / 60} h antes`
+  return `${minutes} min antes`
+}
+
+/** Junta data + hora locais numa Date do aparelho. */
+export function localDateTime(dateKey: string, time: string) {
+  const date = fromDateKey(dateKey)
+  const [h, m] = time.split(":").map(Number)
+  date.setHours(h, m, 0, 0)
+  return date
+}
+
+/**
+ * Converte data/hora "de parede" num fuso IANA para o instante UTC.
+ * Usado no servidor, que roda em UTC, para saber quando avisar.
+ */
+export function zonedDateTimeToUtc(dateKey: string, time: string, timeZone: string) {
+  const [y, mo, d] = dateKey.split("-").map(Number)
+  const [h, mi] = time.split(":").map(Number)
+  const guess = Date.UTC(y, mo - 1, d, h, mi)
+  const offset = timeZoneOffsetMs(new Date(guess), timeZone)
+  const first = guess - offset
+  const offset2 = timeZoneOffsetMs(new Date(first), timeZone)
+  return new Date(guess - offset2)
+}
+
+function timeZoneOffsetMs(date: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(date)
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value)
+  const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"))
+  return asUtc - Math.floor(date.getTime() / 1000) * 1000
+}
+
+/** Data (YYYY-MM-DD) e hora (HH:MM) atuais num fuso IANA. */
+export function nowInTimeZone(timeZone: string, now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).formatToParts(now)
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "00"
+  return {
+    dateKey: `${get("year")}-${get("month")}-${get("day")}`,
+    time: `${get("hour")}:${get("minute")}`,
+  }
+}
+
+export function isValidTimeZone(value: unknown): value is string {
+  if (typeof value !== "string" || value.length > 64) return false
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: value })
+    return true
+  } catch {
+    return false
+  }
+}
+
 export const WEEKDAY_LABELS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
 
 export function isDateKey(value: unknown): value is string {

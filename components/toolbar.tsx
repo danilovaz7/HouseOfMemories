@@ -1,10 +1,12 @@
 "use client"
 
 import {
+  Bell,
   CheckCircle2,
   Cloud,
   Link2,
   LogOut,
+  Mic,
   Plus,
   Tags,
 } from "lucide-react"
@@ -13,7 +15,7 @@ import { Button } from "@/components/ui/button"
 import type { Category } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-export type AppView = "sky" | "calendar" | "completed"
+export type AppView = "list" | "sky" | "calendar" | "completed"
 
 type ToolbarProps = {
   spaceLabel?: string
@@ -24,6 +26,8 @@ type ToolbarProps = {
   onViewChange: (view: AppView) => void
   onFilter: (id: string | "all") => void
   onAdd: () => void
+  onVoice: () => void
+  onNotifications: () => void
   onManageTypes: () => void
   onCopyLink: () => void
   onLeaveSpace: () => void
@@ -38,6 +42,8 @@ export function Toolbar({
   onViewChange,
   onFilter,
   onAdd,
+  onVoice,
+  onNotifications,
   onManageTypes,
   onCopyLink,
   onLeaveSpace,
@@ -46,6 +52,11 @@ export function Toolbar({
     <div className="pointer-events-none fixed inset-x-0 top-4 z-40 flex justify-center px-3 max-md:top-auto max-md:bottom-4">
       <div className="pointer-events-auto flex max-w-[min(960px,100%)] flex-col items-center gap-2 md:gap-3">
         <div className="flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border border-white/50 bg-white/45 p-1 shadow-[0_10px_30px_-20px_rgba(30,80,140,0.5)] backdrop-blur-lg">
+          <ViewChip
+            label="Lista"
+            active={view === "list"}
+            onClick={() => onViewChange("list")}
+          />
           <ViewChip
             label="Céu"
             active={view === "sky"}
@@ -85,7 +96,10 @@ export function Toolbar({
               onClick={onAdd}
             >
               <Plus data-icon="inline-start" />
-              {view === "calendar" ? "Nova tarefa" : "Nova lembrança"}
+              <span className="max-sm:hidden">
+                {view === "calendar" ? "Nova tarefa" : "Nova lembrança"}
+              </span>
+              <span className="sm:hidden">Nova</span>
             </Button>
           ) : (
             <span className="hidden items-center gap-1.5 px-2 text-xs font-medium text-emerald-800 sm:inline-flex">
@@ -95,12 +109,31 @@ export function Toolbar({
           )}
           <Button
             size="sm"
+            className="rounded-full bg-rose-500 px-3 text-white hover:bg-rose-600"
+            onClick={onVoice}
+            title="Criar tarefa falando ou digitando uma frase"
+          >
+            <Mic data-icon="inline-start" />
+            Voz
+          </Button>
+          <Button
+            size="sm"
             variant="ghost"
-            className="rounded-full text-slate-700 hover:bg-white/70"
+            className="rounded-full text-slate-700 hover:bg-white/70 max-sm:px-2"
+            onClick={onNotifications}
+            title="Avisos, widget e link"
+          >
+            <Bell data-icon="inline-start" />
+            <span className="max-md:sr-only">Ajustes</span>
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="rounded-full text-slate-700 hover:bg-white/70 max-sm:px-2"
             onClick={onManageTypes}
           >
             <Tags data-icon="inline-start" />
-            Tipos
+            <span className="max-sm:sr-only">Tipos</span>
           </Button>
           <Button
             size="sm"

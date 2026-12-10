@@ -19,7 +19,20 @@ export type Memory = {
   completedAt?: string
   /** Dia agendado no calendário, no formato local YYYY-MM-DD. */
   dueDate?: string
+  /** Horário no dia agendado, no formato local HH:MM. Só vale com dueDate. */
+  dueTime?: string
+  /** Minutos antes do horário para avisar. 0 = na hora. Ausente = padrão (15). */
+  remindBefore?: number
+  /** Repete: ao concluir, vai para a próxima data e guarda uma cópia concluída. */
+  repeat?: Repeat
+  /** Dia do mês original da regra mensal (ex.: 31 continua 31 depois de fevereiro). */
+  repeatDay?: number
 }
+
+export type Repeat = "daily" | "weekdays" | "weekly" | "monthly"
+
+export const DEFAULT_REMIND_BEFORE = 15
+export const REMIND_OPTIONS = [0, 5, 15, 30, 60, 120, 1440] as const
 
 export type AppState = {
   categories: Category[]

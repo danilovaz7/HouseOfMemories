@@ -1,7 +1,14 @@
 "use client"
 
 import { useState } from "react"
-import { CalendarDays, CheckCircle2, Trash2 } from "lucide-react"
+import {
+  Bell,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  Repeat2,
+  Trash2,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -16,8 +23,15 @@ import {
 } from "@/components/ui/sheet"
 import { Textarea } from "@/components/ui/textarea"
 import { useIsMobile } from "@/hooks/use-is-mobile"
-import { formatDayLong, toDateKey } from "@/lib/dates"
-import type { Category, Memory } from "@/lib/types"
+import { formatDayLong, formatRemindBefore, toDateKey } from "@/lib/dates"
+import { REPEAT_OPTIONS } from "@/lib/recurrence"
+import {
+  DEFAULT_REMIND_BEFORE,
+  REMIND_OPTIONS,
+  type Category,
+  type Memory,
+  type Repeat,
+} from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 export type MemoryDraft = {
@@ -27,6 +41,12 @@ export type MemoryDraft = {
   categoryId: string
   /** "" = sem data no calendário. */
   dueDate: string
+  /** "" = dia inteiro, sem horário. */
+  dueTime: string
+  /** `null` = lembrete padrão. */
+  remindBefore: number | null
+  /** "" = não repete. */
+  repeat: Repeat | ""
   x?: number
   y?: number
 }
@@ -66,7 +86,7 @@ export function MemorySheet({
       >
         {draft ? (
           <MemoryForm
-            key={`${draft.id ?? "new"}-${draft.x ?? 0}-${draft.y ?? 0}-${draft.dueDate}`}
+            key={`${draft.id ?? "new"}-${draft.x ?? 0}-${draft.y ?? 0}-${draft.dueDate}-${draft.dueTime}-${draft.title}`}
             draft={draft}
             categories={categories}
             onOpenChange={onOpenChange}
@@ -99,6 +119,11 @@ function MemoryForm({
   const [notes, setNotes] = useState(draft.notes)
   const [categoryId, setCategoryId] = useState(draft.categoryId)
   const [dueDate, setDueDate] = useState(draft.dueDate)
+  const [dueTime, setDueTime] = useState(draft.dueTime)
+  const [remindBefore, setRemindBefore] = useState<number>(
+    draft.remindBefore ?? DEFAULT_REMIND_BEFORE,
+  )
+  const [repeat, setRepeat] = useState<Repeat | "">(draft.repeat)
   const [saving, setSaving] = useState(false)
   const isEditing = Boolean(draft.id && !draft.id.startsWith("tmp-"))
 
@@ -113,6 +138,10 @@ function MemoryForm({
         notes: notes.trim(),
         categoryId,
         dueDate,
+        dueTime: dueDate ? dueTime : "",
+        remindBefore:
+          remindBefore === DEFAULT_REMIND_BEFORE ? null : remindBefore,
+        repeat: dueDate ? repeat : "",
       })
       onOpenChange(false)
     } finally {
@@ -239,6 +268,94 @@ function MemoryForm({
               : "Fica só no céu, sem dia marcado."}
           </p>
         </div>
+        {dueDate ? (
+          <div className="grid gap-2">
+            <Label htmlFor="memory-time" className="flex items-center gap-1.5">
+              <Clock className="size-3.5 text-slate-500" />
+              Horário
+            </Label>
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                id="memory-time"
+                type="time"
+                value={dueTime}
+                onChange={(event) => setDueTime(event.target.value)}
+                className="w-36"
+              />
+              {dueTime ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="rounded-full text-xs"
+                  onClick={() => setDueTime("")}
+                >
+                  Dia inteiro
+                </Button>
+              ) : (
+                <span className="text-xs text-slate-500">Dia inteiro</span>
+              )}
+            </div>
+            {dueTime ? (
+              <>
+                <Label className="mt-1 flex items-center gap-1.5">
+                  <Bell className="size-3.5 text-slate-500" />
+                  Avisar
+                </Label>
+                <div className="flex flex-wrap gap-1.5">
+                  {REMIND_OPTIONS.map((minutes) => (
+                    <button
+                      key={minutes}
+                      type="button"
+                      onClick={() => setRemindBefore(minutes)}
+                      className={cn(
+                        "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                        remindBefore === minutes
+                          ? "border-sky-700 bg-sky-700 text-white"
+                          : "border-border bg-white text-slate-700 hover:bg-slate-50",
+                      )}
+                    >
+                      {formatRemindBefore(minutes)}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="text-xs text-slate-500">
+                Sem horário, ela entra no resumo da manhã das notificações.
+              </p>
+            )}
+            <Label className="mt-1 flex items-center gap-1.5">
+              <Repeat2 className="size-3.5 text-slate-500" />
+              Repetir
+            </Label>
+            <div className="flex flex-wrap gap-1.5">
+              {[{ value: "" as const, label: "Não repete" }, ...REPEAT_OPTIONS].map(
+                (option) => (
+                  <button
+                    key={option.label}
+                    type="button"
+                    onClick={() => setRepeat(option.value)}
+                    className={cn(
+                      "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                      repeat === option.value
+                        ? "border-sky-700 bg-sky-700 text-white"
+                        : "border-border bg-white text-slate-700 hover:bg-slate-50",
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                ),
+              )}
+            </div>
+            {repeat ? (
+              <p className="text-xs text-slate-500">
+                Ao concluir, ela volta sozinha na próxima data e a concluída fica
+                no histórico.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
       </div>
       <SheetFooter className="flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-between">
         {isEditing && draft.id ? (
@@ -286,6 +403,9 @@ export function memoryToDraft(memory: Memory): MemoryDraft {
     notes: memory.notes ?? "",
     categoryId: memory.categoryId,
     dueDate: memory.dueDate ?? "",
+    dueTime: memory.dueTime ?? "",
+    remindBefore: memory.remindBefore ?? null,
+    repeat: memory.repeat ?? "",
     x: memory.x,
     y: memory.y,
   }
