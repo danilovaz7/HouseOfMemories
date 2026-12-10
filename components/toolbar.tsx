@@ -2,16 +2,27 @@
 
 import {
   Bell,
+  CalendarDays,
   CheckCircle2,
   Cloud,
   Link2,
+  ListTodo,
   LogOut,
   Mic,
+  MoreHorizontal,
   Plus,
   Tags,
+  type LucideIcon,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import type { Category } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -55,21 +66,27 @@ export function Toolbar({
         <div className="flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border border-white/50 bg-white/45 p-1 shadow-[0_10px_30px_-20px_rgba(30,80,140,0.5)] backdrop-blur-lg max-md:grid max-md:w-full max-md:grid-cols-4 max-md:gap-1 max-md:rounded-2xl max-md:border-0 max-md:bg-slate-100 max-md:shadow-none max-md:backdrop-blur-none">
           <ViewChip
             label="Lista"
+            icon={ListTodo}
             active={view === "list"}
             onClick={() => onViewChange("list")}
           />
           <ViewChip
             label="Céu"
+            icon={Cloud}
             active={view === "sky"}
             onClick={() => onViewChange("sky")}
           />
           <ViewChip
             label="Calendário"
+            shortLabel="Agenda"
+            icon={CalendarDays}
             active={view === "calendar"}
             onClick={() => onViewChange("calendar")}
           />
           <ViewChip
             label="Concluídas"
+            shortLabel="Feitas"
+            icon={CheckCircle2}
             active={view === "completed"}
             badge={completedCount > 0 ? completedCount : undefined}
             onClick={() => onViewChange("completed")}
@@ -130,7 +147,7 @@ export function Toolbar({
           <Button
             size="sm"
             variant="ghost"
-            className="rounded-full text-slate-700 hover:bg-white/70 max-sm:px-2 max-md:size-9 max-md:hover:bg-slate-100"
+            className="rounded-full text-slate-700 hover:bg-white/70 max-sm:px-2 max-md:size-9 max-md:hover:bg-slate-100 max-md:hidden"
             onClick={onManageTypes}
           >
             <Tags data-icon="inline-start" />
@@ -139,7 +156,7 @@ export function Toolbar({
           <Button
             size="sm"
             variant="ghost"
-            className="rounded-full text-slate-700 hover:bg-white/70 max-sm:px-2 max-md:size-9 max-md:hover:bg-slate-100"
+            className="rounded-full text-slate-700 hover:bg-white/70 max-sm:px-2 max-md:size-9 max-md:hover:bg-slate-100 max-md:hidden"
             onClick={onCopyLink}
             title="Copiar link do seu céu privado"
           >
@@ -149,13 +166,36 @@ export function Toolbar({
           <Button
             size="sm"
             variant="ghost"
-            className="rounded-full text-slate-700 hover:bg-white/70 max-sm:px-2 max-md:size-9 max-md:hover:bg-slate-100"
+            className="rounded-full text-slate-700 hover:bg-white/70 max-sm:px-2 max-md:size-9 max-md:hover:bg-slate-100 max-md:hidden"
             onClick={onLeaveSpace}
             title="Sair deste céu e abrir outro link"
           >
             <LogOut data-icon="inline-start" />
             <span className="max-sm:sr-only">Sair</span>
           </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label="Mais opções"
+              className="hidden size-9 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 max-md:inline-flex"
+            >
+              <MoreHorizontal className="size-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top" align="end" className="w-48">
+              <DropdownMenuItem className="py-2.5" onClick={onManageTypes}>
+                <Tags />
+                Tipos
+              </DropdownMenuItem>
+              <DropdownMenuItem className="py-2.5" onClick={onCopyLink}>
+                <Link2 />
+                Copiar link do céu
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="py-2.5" onClick={onLeaveSpace}>
+                <LogOut />
+                Sair deste céu
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
         {view !== "completed" ? (
           <div className="flex max-w-full items-center gap-1.5 overflow-x-auto rounded-full border border-white/50 bg-white/45 p-1 shadow-[0_10px_30px_-20px_rgba(30,80,140,0.5)] backdrop-blur-lg max-md:w-full max-md:rounded-none max-md:border-0 max-md:border-b max-md:border-slate-100 max-md:bg-transparent max-md:px-0 max-md:pt-0 max-md:pb-2 max-md:shadow-none max-md:backdrop-blur-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -182,11 +222,16 @@ export function Toolbar({
 
 function ViewChip({
   label,
+  shortLabel,
+  icon: Icon,
   active,
   badge,
   onClick,
 }: {
   label: string
+  /** Rótulo curto da barra do celular, para caber com fonte grande. */
+  shortLabel?: string
+  icon: LucideIcon
   active: boolean
   badge?: number
   onClick: () => void
@@ -195,22 +240,32 @@ function ViewChip({
     <button
       type="button"
       onClick={onClick}
+      aria-current={active ? "page" : undefined}
+      aria-label={label}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors max-md:justify-center max-md:rounded-xl max-md:px-1 max-md:py-2 max-md:text-[12.5px]",
+        "relative inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
+        "max-md:min-w-0 max-md:shrink max-md:flex-col max-md:justify-center max-md:gap-0.5 max-md:rounded-xl max-md:px-1 max-md:py-1.5 max-md:text-[0.7rem] max-md:leading-tight",
         active
           ? "bg-slate-800 text-white shadow-sm"
           : "text-slate-700 hover:bg-white/80 max-md:text-slate-600",
       )}
     >
-      {label}
+      <Icon className="hidden size-[1.15rem] max-md:block" aria-hidden />
+      <span className={cn("max-md:w-full max-md:truncate", shortLabel && "max-md:hidden")}>
+        {label}
+      </span>
+      {shortLabel ? (
+        <span className="hidden w-full truncate md:hidden max-md:block">{shortLabel}</span>
+      ) : null}
       {badge !== undefined ? (
         <span
           className={cn(
             "min-w-5 rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none",
-            active ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700",
+            "max-md:absolute max-md:top-0.5 max-md:left-1/2 max-md:ml-2 max-md:min-w-4 max-md:px-1 max-md:text-[9px]",
+            active ? "bg-white/20 text-white max-md:bg-sky-500" : "bg-slate-200 text-slate-700 max-md:bg-sky-600 max-md:text-white",
           )}
         >
-          {badge}
+          {badge > 99 ? "99+" : badge}
         </span>
       ) : null}
     </button>
