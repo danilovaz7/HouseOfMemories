@@ -38,9 +38,9 @@ export function MemoryBalloon({
   return (
     <div
       className={cn(
-        "absolute z-10 w-[min(190px,42vw)] max-md:w-[112px]",
+        "absolute z-10 w-[190px]",
         dragging && "z-30",
-        dimmed && "opacity-35 max-md:opacity-25",
+        dimmed && "opacity-35",
         hiddenOnMobile && "max-md:pointer-events-none max-md:opacity-0",
       )}
       style={{
@@ -78,7 +78,7 @@ export function MemoryBalloon({
         }
       >
         <span
-          className="relative block rounded-[2rem] rounded-bl-md px-3.5 py-3 text-slate-800 ring-1 ring-white/75 backdrop-blur-[2px] max-md:rounded-2xl max-md:rounded-bl-sm max-md:px-2 max-md:py-1.5 max-md:shadow-sm"
+          className="relative block rounded-[2rem] rounded-bl-md px-3.5 py-3 text-slate-800 ring-1 ring-white/75 backdrop-blur-[2px]"
           style={{
             background: `linear-gradient(145deg, rgba(255,255,255,0.94) 0%, color-mix(in srgb, ${color} 32%, white) 100%)`,
             boxShadow: compact
@@ -89,7 +89,7 @@ export function MemoryBalloon({
           {memory.dueDate ? (
             <span
               className={cn(
-                "absolute -top-2 right-2 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] leading-none font-semibold shadow-sm ring-1 ring-white max-md:-top-1.5 max-md:right-1 max-md:text-[8px]",
+                "absolute -top-2 right-2 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] leading-none font-semibold shadow-sm ring-1 ring-white",
                 memory.dueDate < todayKey()
                   ? "bg-rose-500 text-white"
                   : memory.dueDate === todayKey()
@@ -97,17 +97,17 @@ export function MemoryBalloon({
                     : "bg-white text-slate-700",
               )}
             >
-              <CalendarDays className="size-2.5 max-md:hidden" />
+              <CalendarDays className="size-2.5" />
               {relativeDayLabel(memory.dueDate)}
               {memory.dueTime ? ` · ${memory.dueTime}` : ""}
               {memory.repeat ? " ↻" : ""}
             </span>
           ) : null}
-          <span className="font-heading block text-[0.88rem] leading-snug font-semibold text-slate-800 max-md:text-[0.68rem] max-md:leading-tight max-md:line-clamp-3">
+          <span className="font-heading line-clamp-3 block text-[0.88rem] leading-snug font-semibold text-slate-800">
             {memory.title}
           </span>
           {memory.notes ? (
-            <span className="mt-1 line-clamp-2 block text-[11px] leading-relaxed text-slate-600 max-md:hidden">
+            <span className="mt-1 line-clamp-2 block text-[11px] leading-relaxed text-slate-600">
               {memory.notes}
             </span>
           ) : null}

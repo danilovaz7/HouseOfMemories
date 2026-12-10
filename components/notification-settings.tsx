@@ -5,10 +5,10 @@ import {
   Bell,
   BellOff,
   BellRing,
+  CalendarDays,
   Copy,
-  ExternalLink,
+  Download,
   KeyRound,
-  LayoutGrid,
   Share,
   Smartphone,
 } from "lucide-react"
@@ -23,6 +23,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import {
+  clearInstallPrompt,
+  getInstallPrompt,
+  type InstallPromptEvent,
   isIOS,
   isStandalone,
   notificationsSupported,
@@ -33,7 +36,7 @@ import {
 } from "@/lib/client-push"
 import { persistSpaceId } from "@/lib/client-space"
 import type { AppState } from "@/lib/types"
-import { buildScriptableWidget } from "@/lib/widget-script"
+import { calendarFeedUrls } from "@/lib/client-calendar"
 import { cn } from "@/lib/utils"
 
 type PushInfo = {
@@ -80,8 +83,8 @@ export function NotificationSettings({
         <DialogHeader>
           <DialogTitle className="font-heading">Ajustes</DialogTitle>
           <DialogDescription>
-            Receba um aviso antes de cada tarefa com horário e um resumo do dia
-            de manhã.
+            Avisos antes de cada tarefa, instalar no celular e ver tudo na
+            agenda do aparelho.
           </DialogDescription>
         </DialogHeader>
         {open ? (
@@ -106,6 +109,14 @@ function SettingsBody({
   onSpaceChanged: (spaceId: string, state: AppState) => void
 }) {
   const [confirmRotate, setConfirmRotate] = useState(false)
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(() =>
+    getInstallPrompt(),
+  )
+  useEffect(() => {
+    const update = () => setInstallPrompt(getInstallPrompt())
+    window.addEventListener("hom-install-available", update)
+    return () => window.removeEventListener("hom-install-available", update)
+  }, [])
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">(
     () => (notificationsSupported() ? Notification.permission : "unsupported"),
   )
@@ -255,7 +266,7 @@ function SettingsBody({
         // sem permissão de área de transferência
       }
       toast.success("Link novo criado e copiado. O antigo parou de funcionar.", {
-        description: "Abra o link novo nos outros aparelhos e refaça o widget.",
+        description: "Abra o link novo nos outros aparelhos e assine a agenda de novo, se usar.",
       })
       onSpaceChanged(body.spaceId, body.state)
     } catch (error) {
@@ -266,8 +277,18 @@ function SettingsBody({
     }
   }
 
-  const widgetUrl = `${window.location.origin}/widget?s=${spaceId}`
-  const dataUrl = `${window.location.origin}/api/widget?s=${spaceId}`
+  const feed = calendarFeedUrls(window.location.origin, spaceId)
+
+  async function install() {
+    if (!installPrompt) return
+    await installPrompt.prompt()
+    const choice = await installPrompt.userChoice
+    if (choice.outcome === "accepted") {
+      toast.success("Instalado! Abra pelo ícone na tela inicial.")
+    }
+    setInstallPrompt(null)
+    clearInstallPrompt()
+  }
 
   async function copy(text: string, message: string) {
     try {
@@ -393,57 +414,87 @@ function SettingsBody({
         ) : null}
       </section>
 
-      {/* --------- Widget --------- */}
+      {/* --------- Instalar --------- */}
+      {!standalone ? (
+        <section className="flex flex-col gap-2.5 rounded-2xl border border-slate-100 bg-slate-50/70 p-3">
+          <div className="flex items-center gap-2">
+            <Smartphone className="size-4 text-sky-700" />
+            <p className="text-sm font-semibold text-slate-800">Instalar no celular</p>
+          </div>
+          {installPrompt ? (
+            <>
+              <p className="text-xs text-slate-600">
+                Ganha um ícone na tela inicial e abre como app.
+              </p>
+              <Button
+                className="rounded-full bg-sky-700 text-white hover:bg-sky-800"
+                onClick={() => void install()}
+              >
+                <Download data-icon="inline-start" />
+                Instalar app
+              </Button>
+            </>
+          ) : ios ? (
+            <p className="text-xs text-slate-600">
+              Toque em <strong>Compartilhar</strong> <Share className="inline size-3" /> na
+              barra do Safari e depois em <strong>Adicionar à Tela de Início</strong>.
+            </p>
+          ) : (
+            <p className="text-xs text-slate-600">
+              Abra o menu <strong>⋮</strong> do navegador e toque em{" "}
+              <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong>.
+            </p>
+          )}
+        </section>
+      ) : null}
+
+      {/* --------- Agenda --------- */}
       <section className="flex flex-col gap-2.5 rounded-2xl border border-slate-100 bg-slate-50/70 p-3">
         <div className="flex items-center gap-2">
-          <LayoutGrid className="size-4 text-sky-700" />
-          <p className="text-sm font-semibold text-slate-800">Lista na tela inicial</p>
+          <CalendarDays className="size-4 text-sky-700" />
+          <p className="text-sm font-semibold text-slate-800">Ver na agenda do celular</p>
         </div>
         <p className="text-xs text-slate-600">
-          <strong>iPhone:</strong> instale o app grátis <em>Scriptable</em>, crie um
-          script, cole o código abaixo e adicione um widget do Scriptable na tela
-          inicial escolhendo esse script.
-        </p>
-        <Button
-          variant="outline"
-          className="justify-start rounded-full"
-          onClick={() =>
-            void copy(
-              buildScriptableWidget(window.location.origin, spaceId),
-              "Script copiado. Cole no Scriptable.",
-            )
-          }
-        >
-          <Smartphone data-icon="inline-start" />
-          Copiar script do widget (iPhone)
-        </Button>
-        <p className="text-xs text-slate-600">
-          <strong>Android:</strong> abra a página do widget e use{" "}
-          <em>Adicionar à tela inicial</em> para ter a agenda a um toque, ou use o
-          link de dados no KWGT para montar um widget de verdade (passo a passo no
-          README).
+          Suas tarefas com data aparecem como uma agenda à parte no Google Agenda
+          ou no Calendário do iPhone, e se atualizam sozinhas.
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            className="rounded-full"
-            onClick={() => window.open(widgetUrl, "_blank")}
-          >
-            <ExternalLink data-icon="inline-start" />
-            Página do widget
-          </Button>
+          {ios ? (
+            <Button
+              variant="outline"
+              className="rounded-full"
+              onClick={() => {
+                window.location.href = feed.webcal
+              }}
+            >
+              <CalendarDays data-icon="inline-start" />
+              Assinar no iPhone
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              className="rounded-full"
+              onClick={() => window.open(feed.google, "_blank", "noopener")}
+            >
+              <CalendarDays data-icon="inline-start" />
+              Adicionar ao Google Agenda
+            </Button>
+          )}
           <Button
             variant="ghost"
             className="rounded-full"
-            onClick={() => void copy(dataUrl, "Link de dados copiado.")}
+            onClick={() => void copy(feed.https, "Link da agenda copiado.")}
           >
             <Copy data-icon="inline-start" />
-            Link de dados
+            Copiar link
           </Button>
         </div>
         <p className="text-[11px] text-slate-500">
-          Esses links dão acesso de leitura às suas tarefas, como o link do céu.
-          Não compartilhe.
+          O Google atualiza agendas assinadas algumas vezes por dia, então use os
+          avisos acima para lembretes na hora. Para uma tarefa específica com
+          alarme da própria agenda, abra a tarefa e toque em{" "}
+          <strong>Pôr na agenda do celular</strong>. O link dá acesso de leitura
+          às suas tarefas: não compartilhe.
         </p>
       </section>
 

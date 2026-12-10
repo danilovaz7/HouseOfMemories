@@ -16,6 +16,7 @@ Abra [http://localhost:4317](http://localhost:4317).
 ## Como usar
 
 - Aba **Lista** (padrão no celular): tudo agrupado em Atrasadas, Hoje, Amanhã, Próximos 7 dias e Sem data, com **busca** e círculo para concluir com um toque.
+- No celular, o **Céu** vira um mapa maior que a tela: arraste o fundo para navegar, use **+ / −** para o zoom e o alvo para centralizar. A disposição é a mesma do computador.
 - Cada **tipo** aparece como um **balão central** no céu; as **tarefas** são nuvens menores ligadas a ele por linhas (estilo brainstorm).
 - **Clique** no balão do tipo para criar uma nuvem ligada a ele, ou use **Nova lembrança** na barra.
 - **Arraste** o balão do tipo para mover o ramo inteiro; arraste uma nuvem só para reposicionar aquela tarefa.
@@ -25,7 +26,7 @@ Abra [http://localhost:4317](http://localhost:4317).
 - **Voz** (botão vermelho): fale “Faculdade, entregar o relatório amanhã às 10h” e a tarefa sai pronta — tipo, dia e horário são entendidos no próprio aparelho, sem serviço pago. Sem reconhecimento de voz no navegador, dá para digitar a frase (ou ditar pelo teclado) que funciona igual. Entende: *hoje, amanhã, depois de amanhã, segunda…domingo, semana que vem, dia 15, 15/01, 24 de dezembro, às 10, 10h30, 3 da tarde, meio-dia*.
 - Cada tarefa com data pode ter **horário** e **aviso** (na hora, 5/15/30 min, 1–2 h ou 1 dia antes).
 - **Repetir** (todo dia, dias úteis, toda semana, todo mês): ao concluir, a tarefa volta sozinha na próxima data e a concluída fica no histórico. Pela voz: *“pagar aluguel todo dia 5”*, *“aula toda terça às 19h”*.
-- **Ajustes** (sino): liga notificações e o resumo do dia de manhã; também tem o widget da tela inicial.
+- **Ajustes** (sino): liga notificações e o resumo do dia de manhã, instala o app e conecta à agenda do celular.
 - Filtre pelos **tipos** na barra. Os outros ramos ficam mais suaves.
 - Em **Tipos**, crie, pinte, renomeie ou apague categorias.
 
@@ -85,15 +86,13 @@ Há duas camadas, e a mesma tag evita aviso duplicado:
 
 No iPhone, push só funciona com o app instalado na tela de início (iOS 16.4+). Depois, abra **Avisos → Ligar avisos** em cada aparelho.
 
-## Widget na tela inicial
+## Agenda do celular
 
-Navegadores não deixam sites criarem widgets nativos, então há três caminhos:
+- **Assinar o céu:** em **Ajustes → Ver na agenda do celular**, as tarefas com data viram uma agenda à parte no Google Agenda (Android) ou no Calendário (iPhone), com horário, repetição e notas. O Google atualiza agendas assinadas algumas vezes por dia; o iPhone, com mais frequência.
+- **Uma tarefa só, com alarme da agenda:** abra a tarefa e toque em **Pôr na agenda do celular**. No Android abre o Google Agenda preenchido; no iPhone abre o Calendário.
+- Feed: `/api/calendar?s=<céu>&tz=<fuso>` (formato .ics).
 
-- **iPhone (widget de verdade):** instale o app grátis **Scriptable**, crie um script, cole o código de **Avisos → Copiar script do widget** e adicione um widget do Scriptable na tela inicial escolhendo esse script. Ele mostra as próximas tarefas e atualiza sozinho.
-- **Android (widget de verdade):** no **KWGT**, crie um widget com um texto usando a fórmula `$wg("LINK_DE_DADOS", json, .items[0].title)$` (troque o índice para cada linha e use `.items[0].label` para o dia/hora). O link vem de **Avisos → Link de dados**.
-- **Qualquer celular (atalho):** **Avisos → Página do widget** abre `/widget`, uma agenda compacta das próximas tarefas; adicione à tela inicial.
-
-`/api/widget?s=<céu>` aceita `days`, `limit`, `undated=0` e `tz`.
+A página `/widget` (atalho **Próximas** do app instalado) continua disponível como agenda compacta.
 
 ## Stack
 
