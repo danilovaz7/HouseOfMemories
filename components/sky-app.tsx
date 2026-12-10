@@ -265,7 +265,7 @@ export function SkyApp({
           />
 
           {sky.status === "error" ? (
-            <div className="pointer-events-none fixed inset-x-0 top-24 z-40 flex justify-center px-3 max-md:top-auto max-md:bottom-28">
+            <div className="pointer-events-none fixed inset-x-0 top-24 z-40 flex justify-center px-3 max-md:top-auto max-md:bottom-40">
               <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-rose-200 bg-white/90 px-3 py-2 text-sm text-rose-700 shadow-lg backdrop-blur-xl">
                 <CloudOff className="size-4" />
                 Sem conexão com o céu.

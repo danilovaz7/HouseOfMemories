@@ -49,9 +49,10 @@ export function Toolbar({
   onLeaveSpace,
 }: ToolbarProps) {
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-4 z-40 flex justify-center px-3 max-md:top-auto max-md:bottom-4">
-      <div className="pointer-events-auto flex max-w-[min(960px,100%)] flex-col items-center gap-2 md:gap-3">
-        <div className="flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border border-white/50 bg-white/45 p-1 shadow-[0_10px_30px_-20px_rgba(30,80,140,0.5)] backdrop-blur-lg">
+    <div className="pointer-events-none fixed inset-x-0 top-4 z-40 flex justify-center px-3 max-md:top-auto max-md:bottom-0 max-md:px-0">
+      {/* No celular vira um painel sólido no rodapé, separado do conteúdo. */}
+      <div className="pointer-events-auto flex max-w-[min(960px,100%)] flex-col items-center gap-2 md:gap-3 max-md:w-full max-md:max-w-none max-md:flex-col-reverse max-md:gap-2 max-md:rounded-t-3xl max-md:border-t max-md:border-slate-200 max-md:bg-white max-md:px-3 max-md:pt-2.5 max-md:pb-[max(0.6rem,env(safe-area-inset-bottom))] max-md:shadow-[0_-10px_30px_-8px_rgba(15,40,80,0.28)]">
+        <div className="flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border border-white/50 bg-white/45 p-1 shadow-[0_10px_30px_-20px_rgba(30,80,140,0.5)] backdrop-blur-lg max-md:grid max-md:w-full max-md:grid-cols-4 max-md:gap-1 max-md:rounded-2xl max-md:border-0 max-md:bg-slate-100 max-md:shadow-none max-md:backdrop-blur-none">
           <ViewChip
             label="Lista"
             active={view === "list"}
@@ -74,7 +75,7 @@ export function Toolbar({
             onClick={() => onViewChange("completed")}
           />
         </div>
-        <div className="flex items-center gap-2 rounded-full border border-white/60 bg-white/55 px-2 py-2 shadow-[0_12px_40px_-18px_rgba(30,80,140,0.55)] backdrop-blur-xl">
+        <div className="flex items-center gap-2 rounded-full border border-white/60 bg-white/55 px-2 py-2 shadow-[0_12px_40px_-18px_rgba(30,80,140,0.55)] backdrop-blur-xl max-md:w-full max-md:justify-between max-md:gap-1 max-md:border-0 max-md:bg-transparent max-md:p-0 max-md:shadow-none max-md:backdrop-blur-none">
           <div className="hidden items-center gap-2 pl-3 pr-1 sm:flex">
             <Cloud className="size-4 text-sky-700" />
             <span className="font-heading text-sm font-semibold tracking-tight text-slate-800">
@@ -92,7 +93,7 @@ export function Toolbar({
           {view !== "completed" ? (
             <Button
               size="sm"
-              className="rounded-full bg-sky-700 px-3 text-white hover:bg-sky-800"
+              className="rounded-full bg-sky-700 px-3 text-white hover:bg-sky-800 max-md:h-9 max-md:px-4"
               onClick={onAdd}
             >
               <Plus data-icon="inline-start" />
@@ -109,7 +110,7 @@ export function Toolbar({
           )}
           <Button
             size="sm"
-            className="rounded-full bg-rose-500 px-3 text-white hover:bg-rose-600"
+            className="rounded-full bg-rose-500 px-3 text-white hover:bg-rose-600 max-md:h-9 max-md:px-4"
             onClick={onVoice}
             title="Criar tarefa falando ou digitando uma frase"
           >
@@ -119,7 +120,7 @@ export function Toolbar({
           <Button
             size="sm"
             variant="ghost"
-            className="rounded-full text-slate-700 hover:bg-white/70 max-sm:px-2"
+            className="rounded-full text-slate-700 hover:bg-white/70 max-sm:px-2 max-md:size-9 max-md:hover:bg-slate-100"
             onClick={onNotifications}
             title="Avisos, agenda e link"
           >
@@ -129,7 +130,7 @@ export function Toolbar({
           <Button
             size="sm"
             variant="ghost"
-            className="rounded-full text-slate-700 hover:bg-white/70 max-sm:px-2"
+            className="rounded-full text-slate-700 hover:bg-white/70 max-sm:px-2 max-md:size-9 max-md:hover:bg-slate-100"
             onClick={onManageTypes}
           >
             <Tags data-icon="inline-start" />
@@ -138,7 +139,7 @@ export function Toolbar({
           <Button
             size="sm"
             variant="ghost"
-            className="rounded-full text-slate-700 hover:bg-white/70 max-sm:px-2"
+            className="rounded-full text-slate-700 hover:bg-white/70 max-sm:px-2 max-md:size-9 max-md:hover:bg-slate-100"
             onClick={onCopyLink}
             title="Copiar link do seu céu privado"
           >
@@ -148,7 +149,7 @@ export function Toolbar({
           <Button
             size="sm"
             variant="ghost"
-            className="rounded-full text-slate-700 hover:bg-white/70 max-sm:px-2"
+            className="rounded-full text-slate-700 hover:bg-white/70 max-sm:px-2 max-md:size-9 max-md:hover:bg-slate-100"
             onClick={onLeaveSpace}
             title="Sair deste céu e abrir outro link"
           >
@@ -157,7 +158,7 @@ export function Toolbar({
           </Button>
         </div>
         {view !== "completed" ? (
-          <div className="flex max-w-full items-center gap-1.5 overflow-x-auto rounded-full border border-white/50 bg-white/45 p-1 shadow-[0_10px_30px_-20px_rgba(30,80,140,0.5)] backdrop-blur-lg">
+          <div className="flex max-w-full items-center gap-1.5 overflow-x-auto rounded-full border border-white/50 bg-white/45 p-1 shadow-[0_10px_30px_-20px_rgba(30,80,140,0.5)] backdrop-blur-lg max-md:w-full max-md:rounded-none max-md:border-0 max-md:border-b max-md:border-slate-100 max-md:bg-transparent max-md:px-0 max-md:pt-0 max-md:pb-2 max-md:shadow-none max-md:backdrop-blur-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <FilterChip
               label="Todos"
               active={activeCategoryId === "all"}
@@ -195,10 +196,10 @@ function ViewChip({
       type="button"
       onClick={onClick}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors max-md:justify-center max-md:rounded-xl max-md:px-1 max-md:py-2 max-md:text-[12.5px]",
         active
-          ? "bg-slate-800 text-white"
-          : "text-slate-700 hover:bg-white/80",
+          ? "bg-slate-800 text-white shadow-sm"
+          : "text-slate-700 hover:bg-white/80 max-md:text-slate-600",
       )}
     >
       {label}

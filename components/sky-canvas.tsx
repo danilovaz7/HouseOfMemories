@@ -290,7 +290,7 @@ export function SkyCanvas({
     <div className="relative h-dvh w-full overflow-hidden bg-[#e7f4ff]">
       <div
         ref={scrollRef}
-        className="absolute inset-x-0 top-0 bottom-[8.75rem] overflow-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="absolute inset-x-0 top-0 bottom-[9.25rem] overflow-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={{ touchAction: "pan-x pan-y" }}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
@@ -314,7 +314,7 @@ export function SkyCanvas({
         </div>
       </div>
 
-      <div className="absolute right-3 bottom-[9.5rem] z-30 flex flex-col overflow-hidden rounded-2xl border border-white/70 bg-white/80 shadow-lg backdrop-blur-xl">
+      <div className="absolute right-3 bottom-[10rem] z-30 flex flex-col overflow-hidden rounded-2xl border border-white/70 bg-white/80 shadow-lg backdrop-blur-xl">
         <button
           type="button"
           aria-label="Aproximar"
