@@ -74,6 +74,8 @@ Cobrem o leitor de frases da voz, a repetição de tarefas e os fusos dos avisos
 
 Abra o site no celular e use **Adicionar à tela inicial** (no iPhone: Compartilhar → Adicionar à Tela de Início). Ele abre como app. No Android, segure o ícone para ver os atalhos **Nova por voz**, **Próximas** e **Calendário**.
 
+Atualizações chegam sozinhas: ao abrir o app ele já carrega a versão nova. Se o app ficou aberto em segundo plano durante uma publicação, aparece o aviso **Nova versão disponível → Atualizar**.
+
 ## Notificações
 
 Há duas camadas, e a mesma tag evita aviso duplicado:
