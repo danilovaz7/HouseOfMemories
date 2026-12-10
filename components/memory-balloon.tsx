@@ -99,6 +99,8 @@ export function MemoryBalloon({
             >
               <CalendarDays className="size-2.5 max-md:hidden" />
               {relativeDayLabel(memory.dueDate)}
+              {memory.dueTime ? ` · ${memory.dueTime}` : ""}
+              {memory.repeat ? " ↻" : ""}
             </span>
           ) : null}
           <span className="font-heading block text-[0.88rem] leading-snug font-semibold text-slate-800 max-md:text-[0.68rem] max-md:leading-tight max-md:line-clamp-3">

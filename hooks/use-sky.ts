@@ -8,7 +8,9 @@ import {
   findMemoryPositionNearCategory,
 } from "@/lib/layout"
 import { activeMemories } from "@/lib/memory-utils"
-import type { AppState, Category, Memory } from "@/lib/types"
+import { todayKey } from "@/lib/dates"
+import { completeRecurring } from "@/lib/recurrence"
+import type { AppState, Category, Memory, Repeat } from "@/lib/types"
 
 export type MemoryUpdatePatch = Partial<
   Pick<Memory, "title" | "notes" | "categoryId" | "x" | "y">
@@ -16,6 +18,12 @@ export type MemoryUpdatePatch = Partial<
   completed?: boolean
   /** `null` remove a data do calendário. */
   dueDate?: string | null
+  /** `null` remove o horário. */
+  dueTime?: string | null
+  /** `null` volta ao lembrete padrão. */
+  remindBefore?: number | null
+  /** `null` deixa de repetir. */
+  repeat?: Repeat | null
 }
 
 type Status = "ready" | "error"
@@ -53,10 +61,17 @@ function requestState(
 export function useSky(spaceId: string, initialState: AppState) {
   const [state, setState] = useState<AppState>(initialState)
   const [status, setStatus] = useState<Status>("ready")
+  const stateRef = useRef(initialState)
+  useEffect(() => {
+    stateRef.current = state
+  }, [state])
+  /** Estado mais recente, para ler depois de um await. */
+  const latest = useCallback(() => stateRef.current, [])
   const memoryTimers = useRef(new Map<string, number>())
   const categoryTimers = useRef(new Map<string, number>())
 
   const apply = useCallback((next: AppState) => {
+    stateRef.current = next
     setState(next)
     setStatus("ready")
   }, [])
@@ -87,6 +102,9 @@ export function useSky(spaceId: string, initialState: AppState) {
       x?: number
       y?: number
       dueDate?: string
+      dueTime?: string
+      remindBefore?: number
+      repeat?: Repeat
       compact?: boolean
     }) => {
       const category = state.categories.find((item) => item.id === input.categoryId)
@@ -109,6 +127,11 @@ export function useSky(spaceId: string, initialState: AppState) {
         x: position.x,
         y: position.y,
         ...(input.dueDate ? { dueDate: input.dueDate } : {}),
+        ...(input.dueDate && input.dueTime ? { dueTime: input.dueTime } : {}),
+        ...(input.remindBefore !== undefined
+          ? { remindBefore: input.remindBefore }
+          : {}),
+        ...(input.dueDate && input.repeat ? { repeat: input.repeat } : {}),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       }
@@ -124,6 +147,9 @@ export function useSky(spaceId: string, initialState: AppState) {
             notes: input.notes,
             categoryId: input.categoryId,
             dueDate: input.dueDate,
+            dueTime: input.dueTime,
+            remindBefore: input.remindBefore,
+            repeat: input.repeat,
             ...position,
           }),
         })
@@ -171,7 +197,23 @@ export function useSky(spaceId: string, initialState: AppState) {
         }
       }
 
-      setState((current) => ({
+      const today = todayKey()
+      setState((current) => {
+        const target = current.memories.find((item) => item.id === id)
+        const recurring =
+          fullPatch.completed === true && target
+            ? completeRecurring(target, today)
+            : null
+        if (recurring) {
+          return {
+            ...current,
+            memories: [
+              ...current.memories.map((item) => (item.id === id ? recurring.next : item)),
+              { ...recurring.done, id: `tmp-${recurring.done.id}` },
+            ],
+          }
+        }
+        return {
         ...current,
         memories: current.memories.map((item) => {
           if (item.id !== id) return item
@@ -193,6 +235,28 @@ export function useSky(spaceId: string, initialState: AppState) {
           } else if (fullPatch.dueDate !== undefined) {
             next.dueDate = fullPatch.dueDate
           }
+          if (fullPatch.dueTime === null) {
+            delete next.dueTime
+          } else if (fullPatch.dueTime !== undefined) {
+            next.dueTime = fullPatch.dueTime
+          }
+          if (!next.dueDate) delete next.dueTime
+          if (fullPatch.remindBefore === null) {
+            delete next.remindBefore
+          } else if (fullPatch.remindBefore !== undefined) {
+            next.remindBefore = fullPatch.remindBefore
+          }
+          if (fullPatch.repeat === null) {
+            delete next.repeat
+            delete next.repeatDay
+          } else if (fullPatch.repeat !== undefined) {
+            if (fullPatch.repeat !== next.repeat) delete next.repeatDay
+            next.repeat = fullPatch.repeat
+          }
+          if (!next.dueDate) {
+            delete next.repeat
+            delete next.repeatDay
+          }
           if (fullPatch.completed === true) {
             next.completedAt = new Date().toISOString()
           } else if (fullPatch.completed === false) {
@@ -200,11 +264,14 @@ export function useSky(spaceId: string, initialState: AppState) {
           }
           return next
         }),
-      }))
+        }
+      })
       try {
         const next = await requestState(spaceId, `/api/memories/${id}`, {
           method: "PATCH",
-          body: JSON.stringify(fullPatch),
+          body: JSON.stringify(
+            fullPatch.completed === true ? { ...fullPatch, today } : fullPatch,
+          ),
         })
         apply(next)
       } catch (error) {
@@ -384,6 +451,7 @@ export function useSky(spaceId: string, initialState: AppState) {
 
   return {
     state,
+    latest,
     status,
     load,
     createMemory,

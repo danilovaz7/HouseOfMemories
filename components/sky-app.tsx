@@ -1,26 +1,31 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { CloudOff, RefreshCw } from "lucide-react"
 import { toast } from "sonner"
 
 import { CalendarBoard } from "@/components/calendar-board"
 import { CategoryManager } from "@/components/category-manager"
 import { CompletedBoard } from "@/components/completed-board"
+import { ListBoard } from "@/components/list-board"
 import { copySpaceLink } from "@/components/space-welcome"
 import {
   MemorySheet,
   memoryToDraft,
   type MemoryDraft,
 } from "@/components/memory-sheet"
+import { NotificationSettings } from "@/components/notification-settings"
+import { QuickCapture } from "@/components/quick-capture"
 import { SkyCanvas } from "@/components/sky-canvas"
 import { Toolbar, type AppView } from "@/components/toolbar"
 import { Button } from "@/components/ui/button"
 import { useIsMobile } from "@/hooks/use-is-mobile"
+import { useReminders } from "@/hooks/use-reminders"
 import { useSky } from "@/hooks/use-sky"
 import { shortSpaceLabel } from "@/lib/client-space"
 import { formatDayLong, todayKey } from "@/lib/dates"
 import { findMemoryPositionNearCategory } from "@/lib/layout"
+import type { QuickParse } from "@/lib/quick-parse"
 import {
   activeMemories,
   completedMemories,
@@ -31,18 +36,64 @@ export function SkyApp({
   spaceId,
   initialState,
   onLeaveSpace,
+  onSpaceChanged,
 }: {
   spaceId: string
   initialState: AppState
   onLeaveSpace: () => void
+  onSpaceChanged: (spaceId: string, state: AppState) => void
 }) {
   const isMobile = useIsMobile()
   const sky = useSky(spaceId, initialState)
-  const [view, setView] = useState<AppView>("sky")
+  const [view, setViewState] = useState<AppView>(() => {
+    // Celular abre na Lista (mais prática no dia a dia); lembra a última escolha.
+    try {
+      const saved = window.localStorage.getItem("hom-view")
+      if (saved === "list" || saved === "sky" || saved === "calendar") return saved
+    } catch {
+      // sem localStorage
+    }
+    return window.matchMedia("(max-width: 768px)").matches ? "list" : "sky"
+  })
+  function setView(next: AppView) {
+    setViewState(next)
+    if (next === "completed") return
+    try {
+      window.localStorage.setItem("hom-view", next)
+    } catch {
+      // sem localStorage
+    }
+  }
   const [filter, setFilter] = useState<string | "all">("all")
   const [sheetOpen, setSheetOpen] = useState(false)
   const [typesOpen, setTypesOpen] = useState(false)
   const [draft, setDraft] = useState<MemoryDraft | null>(null)
+  const [quickOpen, setQuickOpen] = useState(false)
+  const [quickAutoListen, setQuickAutoListen] = useState(false)
+  const [notifyOpen, setNotifyOpen] = useState(false)
+
+  useReminders(spaceId, sky.state)
+
+  // Atalhos do app instalado: /?action=voice e /?action=new
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    const action = url.searchParams.get("action")
+    if (!action) return
+    url.searchParams.delete("action")
+    window.history.replaceState({}, "", url.toString())
+    const timer = window.setTimeout(() => {
+      if (action === "voice") {
+        setQuickAutoListen(true)
+        setQuickOpen(true)
+      } else if (action === "new") {
+        setQuickAutoListen(false)
+        setQuickOpen(true)
+      } else if (action === "calendar") {
+        setView("calendar")
+      }
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [])
 
   const categories = sky.state.categories
   const allMemories = sky.state.memories
@@ -74,6 +125,9 @@ export function SkyApp({
       notes: "",
       categoryId,
       dueDate,
+      dueTime: "",
+      remindBefore: null,
+      repeat: "",
       x: spot.x,
       y: spot.y,
     })
@@ -98,7 +152,50 @@ export function SkyApp({
     )
   }
 
+  function openQuick() {
+    setQuickAutoListen(false)
+    setQuickOpen(true)
+  }
+
+  async function createFromQuick(parsed: QuickParse & { categoryId: string }) {
+    await sky.createMemory({
+      title: parsed.title,
+      categoryId: parsed.categoryId,
+      dueDate: parsed.dueDate,
+      dueTime: parsed.dueTime,
+      repeat: parsed.repeat,
+      compact: isMobile,
+    })
+    const category = categories.find((item) => item.id === parsed.categoryId)
+    toast.success(`Solta em ${category?.name ?? "seu céu"}.`, {
+      description: parsed.dueDate
+        ? `${formatDayLong(parsed.dueDate)}${parsed.dueTime ? ` às ${parsed.dueTime}` : ""}`
+        : undefined,
+    })
+  }
+
+  function reviewFromQuick(parsed: QuickParse & { categoryId: string }) {
+    const category = categories.find((item) => item.id === parsed.categoryId)
+    const spot = category
+      ? findMemoryPositionNearCategory(category, memories, [], isMobile)
+      : { x: 0.5, y: 0.42 }
+    setQuickOpen(false)
+    setDraft({
+      title: parsed.title,
+      notes: "",
+      categoryId: parsed.categoryId,
+      dueDate: parsed.dueDate ?? "",
+      dueTime: parsed.dueTime ?? "",
+      remindBefore: null,
+      repeat: parsed.repeat ?? "",
+      x: spot.x,
+      y: spot.y,
+    })
+    setSheetOpen(true)
+  }
+
   function openExisting(id: string) {
+    if (id.startsWith("tmp-")) return
     const memory = memories.find((item) => item.id === id)
     if (!memory) return
     setDraft(memoryToDraft(memory))
@@ -112,6 +209,9 @@ export function SkyApp({
         notes: next.notes,
         categoryId: next.categoryId,
         dueDate: next.dueDate || null,
+        dueTime: next.dueTime || null,
+        remindBefore: next.remindBefore,
+        repeat: next.repeat || null,
       })
       return
     }
@@ -122,12 +222,25 @@ export function SkyApp({
       x: next.x,
       y: next.y,
       dueDate: next.dueDate || undefined,
+      dueTime: next.dueTime || undefined,
+      remindBefore: next.remindBefore ?? undefined,
+      repeat: next.repeat || undefined,
       compact: isMobile,
     })
   }
 
   async function handleComplete(id: string) {
+    const memory = allMemories.find((item) => item.id === id)
     await sky.completeMemory(id)
+    if (memory?.repeat && memory.dueDate) {
+      const next = sky.latest().memories.find((item) => item.id === id)
+      toast.success("Feita! Ela volta sozinha.", {
+        description: next?.dueDate
+          ? `Próxima: ${formatDayLong(next.dueDate).toLowerCase()}`
+          : undefined,
+      })
+      return
+    }
     toast.success("Lembrança concluída — veja em Concluídas.")
   }
 
@@ -194,6 +307,14 @@ export function SkyApp({
             Arraste o balão do tipo ou as nuvens. Clique no tipo para nova tarefa.
           </p>
         </>
+      ) : view === "list" ? (
+        <ListBoard
+          categories={categories}
+          memories={allMemories}
+          activeCategoryId={filter}
+          onOpenMemory={openExisting}
+          onComplete={handleComplete}
+        />
       ) : view === "calendar" ? (
         <CalendarBoard
           categories={categories}
@@ -221,6 +342,8 @@ export function SkyApp({
         onViewChange={setView}
         onFilter={setFilter}
         onAdd={() => openCreate(view === "calendar" ? todayKey() : "")}
+        onVoice={openQuick}
+        onNotifications={() => setNotifyOpen(true)}
         onManageTypes={() => setTypesOpen(true)}
         onCopyLink={() => copySpaceLink(spaceId)}
         onLeaveSpace={onLeaveSpace}
@@ -234,6 +357,23 @@ export function SkyApp({
         onSave={saveDraft}
         onComplete={handleComplete}
         onDelete={sky.deleteMemory}
+      />
+
+      <QuickCapture
+        open={quickOpen}
+        onOpenChange={setQuickOpen}
+        categories={categories}
+        defaultCategoryId={filter === "all" ? undefined : filter}
+        autoListen={quickAutoListen}
+        onCreate={createFromQuick}
+        onReview={reviewFromQuick}
+      />
+
+      <NotificationSettings
+        open={notifyOpen}
+        onOpenChange={setNotifyOpen}
+        spaceId={spaceId}
+        onSpaceChanged={onSpaceChanged}
       />
 
       <CategoryManager

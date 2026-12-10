@@ -5,6 +5,9 @@ import {
   asRecord,
   jsonError,
   parseDueDate,
+  parseDueTime,
+  parseRemindBefore,
+  parseRepeat,
   parseNotes,
   parsePosition,
   parseTitle,
@@ -21,6 +24,9 @@ export async function POST(request: Request) {
     const notes = parseNotes(body)
     const { x, y } = parsePosition(body)
     const dueDate = parseDueDate(body)
+    const dueTime = parseDueTime(body)
+    const remindBefore = parseRemindBefore(body)
+    const repeat = parseRepeat(body)
     const categoryId =
       typeof body.categoryId === "string" ? body.categoryId : undefined
 
@@ -39,6 +45,9 @@ export async function POST(request: Request) {
         x: x ?? 0.5,
         y: y ?? 0.42,
         ...(dueDate ? { dueDate } : {}),
+        ...(dueDate && dueTime ? { dueTime } : {}),
+        ...(typeof remindBefore === "number" ? { remindBefore } : {}),
+        ...(dueDate && repeat ? { repeat } : {}),
         createdAt: now,
         updatedAt: now,
       })

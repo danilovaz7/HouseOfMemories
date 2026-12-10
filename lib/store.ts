@@ -3,10 +3,11 @@ import path from "node:path"
 
 import { Redis } from "@upstash/redis"
 
-import { isDateKey } from "@/lib/dates"
+import { isDateKey, isTimeKey } from "@/lib/dates"
 import { ensureCategoryPositions } from "@/lib/layout"
 import { storageKeyForSpace } from "@/lib/space"
 import type { AppState, Category, Memory } from "@/lib/types"
+import { ApiError } from "@/lib/validation"
 
 export const DEFAULT_CATEGORIES: Category[] = [
   { id: "faculdade", name: "Faculdade", color: "#f59e0b", x: 0.26, y: 0.38 },
@@ -35,6 +36,43 @@ function enqueue<T>(spaceId: string, fn: () => Promise<T>): Promise<T> {
     ),
   )
   return next
+}
+
+/**
+ * Trava distribuída no Redis: na Vercel cada requisição pode cair numa
+ * instância diferente, então a fila em memória acima não basta. Sem a trava,
+ * duas edições simultâneas (ex.: arrastar e salvar) podem apagar uma à outra.
+ */
+const LOCK_TTL_MS = 8_000
+const LOCK_WAIT_MS = 6_000
+const RELEASE_SCRIPT =
+  'if redis.call("get", KEYS[1]) == ARGV[1] then return redis.call("del", KEYS[1]) else return 0 end'
+
+async function withSpaceLock<T>(spaceId: string, fn: () => Promise<T>): Promise<T> {
+  const redis = getRedis()
+  if (!redis) return fn()
+  const key = `house-of-memories:lock:${spaceId}`
+  const token = crypto.randomUUID()
+  const deadline = Date.now() + LOCK_WAIT_MS
+  let delay = 40
+  for (;;) {
+    const ok = await redis.set(key, token, { nx: true, px: LOCK_TTL_MS })
+    if (ok) break
+    if (Date.now() > deadline) {
+      throw new ApiError(503, "O céu está ocupado salvando outra mudança. Tente de novo.")
+    }
+    await new Promise((resolve) => setTimeout(resolve, delay + Math.random() * 40))
+    delay = Math.min(delay * 1.6, 300)
+  }
+  try {
+    return await fn()
+  } finally {
+    try {
+      await redis.eval(RELEASE_SCRIPT, [key], [token])
+    } catch {
+      // a trava expira sozinha
+    }
+  }
 }
 
 function isVercelRuntime() {
@@ -102,7 +140,13 @@ function isValidMemory(value: unknown): value is Memory {
     typeof value.updatedAt === "string" &&
     (value.notes === undefined || typeof value.notes === "string") &&
     (value.completedAt === undefined || typeof value.completedAt === "string") &&
-    (value.dueDate === undefined || isDateKey(value.dueDate))
+    (value.dueDate === undefined || isDateKey(value.dueDate)) &&
+    (value.dueTime === undefined || isTimeKey(value.dueTime)) &&
+    (value.repeat === undefined ||
+      ["daily", "weekdays", "weekly", "monthly"].includes(value.repeat as string)) &&
+    (value.repeatDay === undefined || typeof value.repeatDay === "number") &&
+    (value.remindBefore === undefined ||
+      (typeof value.remindBefore === "number" && value.remindBefore >= 0))
   )
 }
 
@@ -150,9 +194,9 @@ async function readFromDisk(spaceId: string): Promise<AppState> {
   const fromFile = await readFromFile(spaceId)
   if (fromFile) return fromFile
 
-  const initial = createInitialState()
-  await writeToDisk(spaceId, initial)
-  return initial
+  // Céus só nascem por POST /api/spaces. Assim um link trocado (revogado)
+  // ou inventado não recria um céu vazio.
+  throw new ApiError(404, "Céu não encontrado. Confira o link.")
 }
 
 async function writeToDisk(spaceId: string, state: AppState): Promise<void> {
@@ -186,34 +230,48 @@ export function getState(spaceId: string): Promise<AppState> {
   return enqueue(spaceId, async () => structuredClone(await readFromDisk(spaceId)))
 }
 
-export function createSpaceState(spaceId: string): Promise<AppState> {
-  return enqueue(spaceId, async () => {
-    const existing = (await readFromKv(spaceId)) ?? (await readFromFile(spaceId))
-    if (existing) return structuredClone(existing)
-    const initial = createInitialState()
-    await writeToDisk(spaceId, initial)
-    return structuredClone(initial)
-  })
+export function createSpaceState(
+  spaceId: string,
+  seed?: AppState,
+): Promise<AppState> {
+  return enqueue(spaceId, () =>
+    withSpaceLock(spaceId, async () => {
+      const existing = (await readFromKv(spaceId)) ?? (await readFromFile(spaceId))
+      if (existing) return structuredClone(existing)
+      const initial = seed ? normalizeState(seed) : createInitialState()
+      await writeToDisk(spaceId, initial)
+      return structuredClone(initial)
+    }),
+  )
 }
 
 export function mutateState(
   spaceId: string,
   mutator: (state: AppState) => AppState,
 ): Promise<AppState> {
-  return enqueue(spaceId, async () => {
-    const current = await readFromDisk(spaceId)
-    const next = normalizeState(mutator(structuredClone(current)))
-    await writeToDisk(spaceId, next)
-    return structuredClone(next)
-  })
+  return enqueue(spaceId, () =>
+    withSpaceLock(spaceId, async () => {
+      const current = await readFromDisk(spaceId)
+      const next = normalizeState(mutator(structuredClone(current)))
+      await writeToDisk(spaceId, next)
+      return structuredClone(next)
+    }),
+  )
 }
 
-export function putState(spaceId: string, state: AppState): Promise<AppState> {
-  return enqueue(spaceId, async () => {
-    const next = normalizeState(state)
-    await writeToDisk(spaceId, next)
-    return structuredClone(next)
-  })
+/** Apaga o céu do armazenamento (usado ao trocar o link). */
+export function deleteSpaceState(spaceId: string): Promise<void> {
+  return enqueue(spaceId, () =>
+    withSpaceLock(spaceId, async () => {
+      const redis = getRedis()
+      if (redis) {
+        await redis.del(storageKeyForSpace(spaceId))
+        return
+      }
+      const filePath = writableFilePath(spaceId)
+      if (filePath) await fs.rm(filePath, { force: true })
+    }),
+  )
 }
 
 export function moveCategoryCluster(
@@ -240,4 +298,79 @@ export function moveCategoryCluster(
       : memory,
   )
   return state
+}
+
+/* ------------------------------------------------------------------ */
+/* Chave-valor genérico (inscrições de push, índice de céus com push). */
+/* Usa o mesmo Redis; sem Redis, cai para arquivos em data/kv.         */
+/* ------------------------------------------------------------------ */
+
+function kvFilePath(key: string) {
+  const safe = key.replace(/[^a-z0-9_-]/gi, "_")
+  const base = isVercelRuntime() ? "/tmp" : path.join(process.cwd(), "data", "kv")
+  return path.join(base, `${safe}.json`)
+}
+
+export async function kvGet<T>(key: string): Promise<T | null> {
+  const redis = getRedis()
+  if (redis) return (await redis.get<T>(key)) ?? null
+  try {
+    return JSON.parse(await fs.readFile(kvFilePath(key), "utf8")) as T
+  } catch {
+    return null
+  }
+}
+
+export async function kvSet<T>(key: string, value: T): Promise<void> {
+  const redis = getRedis()
+  if (redis) {
+    await redis.set(key, value)
+    return
+  }
+  const file = kvFilePath(key)
+  await fs.mkdir(path.dirname(file), { recursive: true })
+  await fs.writeFile(file, JSON.stringify(value), "utf8")
+}
+
+export async function kvDel(key: string): Promise<void> {
+  const redis = getRedis()
+  if (redis) {
+    await redis.del(key)
+    return
+  }
+  await fs.rm(kvFilePath(key), { force: true })
+}
+
+export async function kvSetAdd(key: string, member: string): Promise<void> {
+  const redis = getRedis()
+  if (redis) {
+    await redis.sadd(key, member)
+    return
+  }
+  const current = (await kvGet<string[]>(key)) ?? []
+  if (!current.includes(member)) await kvSet(key, [...current, member])
+}
+
+export async function kvSetRemove(key: string, member: string): Promise<void> {
+  const redis = getRedis()
+  if (redis) {
+    await redis.srem(key, member)
+    return
+  }
+  const current = (await kvGet<string[]>(key)) ?? []
+  await kvSet(
+    key,
+    current.filter((item) => item !== member),
+  )
+}
+
+export async function kvSetMembers(key: string): Promise<string[]> {
+  const redis = getRedis()
+  if (redis) return (await redis.smembers(key)) as string[]
+  return (await kvGet<string[]>(key)) ?? []
+}
+
+/** Lê o estado sem criar um céu novo quando ele não existe. */
+export async function peekState(spaceId: string): Promise<AppState | null> {
+  return (await readFromKv(spaceId)) ?? (await readFromFile(spaceId))
 }

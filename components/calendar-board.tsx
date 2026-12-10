@@ -88,6 +88,9 @@ export function CalendarBoard({
       target.set(memory.dueDate, list)
       if (!memory.completedAt && memory.dueDate < today) late.push(memory)
     }
+    const byTime = (a: Memory, b: Memory) =>
+      (a.dueTime ?? "99:99").localeCompare(b.dueTime ?? "99:99")
+    active.forEach((list) => list.sort(byTime))
     late.sort((a, b) => (a.dueDate ?? "").localeCompare(b.dueDate ?? ""))
     loose.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     return {
@@ -655,6 +658,11 @@ function AgendaRow({
         />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium text-slate-900">
+            {memory.dueTime ? (
+              <span className="mr-1.5 font-mono text-[11px] font-semibold text-sky-700">
+                {memory.dueTime}
+              </span>
+            ) : null}
             {memory.title}
           </span>
           <span className="flex items-center gap-1.5 text-[11px] text-slate-500">

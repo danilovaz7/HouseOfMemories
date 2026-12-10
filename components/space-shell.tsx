@@ -19,8 +19,8 @@ export function SpaceShell() {
   useEffect(() => {
     const id = readStoredSpaceId()
     if (!id) {
-      setPhase("welcome")
-      return
+      const timer = window.setTimeout(() => setPhase("welcome"), 0)
+      return () => window.clearTimeout(timer)
     }
     void (async () => {
       try {
@@ -85,6 +85,10 @@ export function SpaceShell() {
       spaceId={spaceId}
       initialState={initialState}
       onLeaveSpace={() => void handleLeaveSpace()}
+      onSpaceChanged={(id, state) => {
+        setSpaceId(id)
+        setInitialState(state)
+      }}
     />
   )
 }

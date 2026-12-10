@@ -1,4 +1,5 @@
-import { isDateKey } from "@/lib/dates"
+import { isDateKey, isTimeKey } from "@/lib/dates"
+import { isRepeat } from "@/lib/recurrence"
 import { CATEGORY_COLORS, type Category, type Memory } from "@/lib/types"
 
 export class ApiError extends Error {
@@ -138,4 +139,40 @@ export function requireMemory(memories: Memory[], id: string) {
     throw new ApiError(404, "Lembrança não encontrada.")
   }
   return memory
+}
+
+/** `undefined` = campo ausente, `null` = remover o horário. */
+export function parseDueTime(record: Record<string, unknown>) {
+  if (!("dueTime" in record)) return undefined
+  const value = record.dueTime
+  if (value === null || value === "") return null
+  if (!isTimeKey(value)) {
+    throw new ApiError(400, "Horário inválido. Use o formato HH:MM.")
+  }
+  return value
+}
+
+/** `undefined` = campo ausente, `null` = voltar ao padrão. */
+export function parseRemindBefore(record: Record<string, unknown>) {
+  if (!("remindBefore" in record)) return undefined
+  const value = record.remindBefore
+  if (value === null) return null
+  if (
+    typeof value !== "number" ||
+    !Number.isInteger(value) ||
+    value < 0 ||
+    value > 10080
+  ) {
+    throw new ApiError(400, "Lembrete inválido.")
+  }
+  return value
+}
+
+/** `undefined` = campo ausente, `null` = não repete mais. */
+export function parseRepeat(record: Record<string, unknown>) {
+  if (!("repeat" in record)) return undefined
+  const value = record.repeat
+  if (value === null || value === "") return null
+  if (!isRepeat(value)) throw new ApiError(400, "Repetição inválida.")
+  return value
 }
