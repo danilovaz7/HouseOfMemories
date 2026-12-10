@@ -16,6 +16,7 @@ Abra [http://localhost:4317](http://localhost:4317).
 ## Como usar
 
 - Aba **Lista** (padrão no celular): tudo agrupado em Atrasadas, Hoje, Amanhã, Próximos 7 dias e Sem data, com **busca** e círculo para concluir com um toque.
+- No celular, o **Céu** vira um mapa maior que a tela: arraste o fundo para navegar, use **+ / −** para o zoom e o alvo para centralizar. A disposição é a mesma do computador.
 - Cada **tipo** aparece como um **balão central** no céu; as **tarefas** são nuvens menores ligadas a ele por linhas (estilo brainstorm).
 - **Clique** no balão do tipo para criar uma nuvem ligada a ele, ou use **Nova lembrança** na barra.
 - **Arraste** o balão do tipo para mover o ramo inteiro; arraste uma nuvem só para reposicionar aquela tarefa.

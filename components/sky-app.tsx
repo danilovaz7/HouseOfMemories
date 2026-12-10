@@ -19,7 +19,6 @@ import { QuickCapture } from "@/components/quick-capture"
 import { SkyCanvas } from "@/components/sky-canvas"
 import { Toolbar, type AppView } from "@/components/toolbar"
 import { Button } from "@/components/ui/button"
-import { useIsMobile } from "@/hooks/use-is-mobile"
 import { useReminders } from "@/hooks/use-reminders"
 import { useSky } from "@/hooks/use-sky"
 import { shortSpaceLabel } from "@/lib/client-space"
@@ -43,7 +42,6 @@ export function SkyApp({
   onLeaveSpace: () => void
   onSpaceChanged: (spaceId: string, state: AppState) => void
 }) {
-  const isMobile = useIsMobile()
   const sky = useSky(spaceId, initialState)
   const [view, setViewState] = useState<AppView>(() => {
     // Celular abre na Lista (mais prática no dia a dia); lembra a última escolha.
@@ -118,7 +116,6 @@ export function SkyApp({
       category,
       memories,
       [],
-      isMobile,
     )
     setDraft({
       title: "",
@@ -164,7 +161,6 @@ export function SkyApp({
       dueDate: parsed.dueDate,
       dueTime: parsed.dueTime,
       repeat: parsed.repeat,
-      compact: isMobile,
     })
     const category = categories.find((item) => item.id === parsed.categoryId)
     toast.success(`Solta em ${category?.name ?? "seu céu"}.`, {
@@ -177,7 +173,7 @@ export function SkyApp({
   function reviewFromQuick(parsed: QuickParse & { categoryId: string }) {
     const category = categories.find((item) => item.id === parsed.categoryId)
     const spot = category
-      ? findMemoryPositionNearCategory(category, memories, [], isMobile)
+      ? findMemoryPositionNearCategory(category, memories)
       : { x: 0.5, y: 0.42 }
     setQuickOpen(false)
     setDraft({
@@ -225,7 +221,6 @@ export function SkyApp({
       dueTime: next.dueTime || undefined,
       remindBefore: next.remindBefore ?? undefined,
       repeat: next.repeat || undefined,
-      compact: isMobile,
     })
   }
 
